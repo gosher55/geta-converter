@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>แปลงข้อสอบเข้า getA</title>
+<meta name="claude:search" content="เครื่องมือแปลงไฟล์ข้อสอบ Word ให้เป็นไฟล์นำเข้าระบบสอบออนไลน์ getA ทั้ง 7 ประเภทและแบบ Scenario อัปโหลดไฟล์ .docx หรือบัตรข้อสอบ (Item card) ตรวจคำตอบบนหน้าจอ ใส่ $Taxonomy CDA-P2 จากช่องที่ติ๊กในบัตร แล้วดาวน์โหลดไฟล์ที่ใส่ $Q $1 $Answer ให้ครบ หน้าตาเป็นแผงตั้งค่าซ้ายกับแผ่นตรวจข้อสอบขวา มีธีมสว่างและมืด">
 <script>try{var t=localStorage.getItem('geta-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -284,6 +285,48 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
   .rbar .btn.primary{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* scenario file format */
+.fmt{margin-top:14px}
+.fmt>.lab{display:block;font-size:13.5px;font-weight:500;margin-bottom:8px}
+.fmtg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fmto{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:11px 12px;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;cursor:pointer;transition:border-color .15s,background .15s}
+.fmto:hover{border-color:var(--line-2)}
+.fmto[aria-checked="true"]{border-color:var(--ink);background:var(--sunk);box-shadow:inset 0 0 0 1px var(--ink)}
+.fmto b{font-weight:500;font-size:14px;line-height:1.35}
+.fmto small{color:var(--ink-3);font-size:12px;line-height:1.45}
+.fmto svg{color:var(--ink-2)}
+.fmta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chk{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:13.5px;color:var(--ink-2);cursor:pointer;line-height:1.5}
+.chk input{width:16px;height:16px;margin:3px 0 0;accent-color:var(--ink);cursor:pointer;flex:none}
+.fnote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--blue-soft);color:var(--ink);font-size:13.5px;line-height:1.6}
+.fnote .btn{margin-top:8px}
+.obj{font-size:12px;padding:1px 9px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-weight:500}
+.obj.none{background:var(--sunk);color:var(--ink-3);font-weight:400}
+.cardans{margin:10px 0 0;font-size:13.5px;color:var(--ink-2)}
+.cardans span{font-weight:500;color:var(--ink)}
+.cardans.tax{margin-top:4px}
+.cardans.tax.none{color:var(--ink-3)}
+/* item card preview */
+dialog.cardprev{max-width:780px}
+.icwrap{overflow-x:auto;margin:14px 0 6px}
+.icard{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px;line-height:1.55}
+.icard th,.icard td{border:1px solid var(--line-2);padding:7px 10px;vertical-align:top;text-align:left}
+.icard th{width:28%;font-weight:500;background:var(--sunk)}
+.icard td.to{width:104px;font-size:12px;color:var(--blue);font-weight:600;background:var(--surface)}
+.icard tr.skip th,.icard tr.skip td{color:var(--ink-3)}
+.icard tr.skip td.to{font-weight:400}
+.icard tr.lead>th,.icard tr.lead>td{border-top:2px solid var(--ink)}
+.icard .blank{color:var(--ink-3);font-style:italic}
+.icard ol{margin:0;padding-left:20px}
+.icard tr.more td{background:var(--sunk);color:var(--ink-2);text-align:center;font-size:13px}
+.icard .ck{display:inline-block;white-space:nowrap;margin-right:14px}
+.cp-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.mtab{width:100%;border-collapse:collapse;font-size:12px;line-height:1.5}
+.mtab th,.mtab td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+.mtab th{width:32%;font-weight:500;background:var(--sunk)}
+@media (min-width:760px){.scard.wide{grid-column:span 2}}
+.mtab mark{background:none;color:#D2343D;font-weight:600}
 </style>
 </head>
 <body>
@@ -320,6 +363,16 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
     <section class="step">
       <h2><span class="n">1</span>เลือกประเภทข้อสอบ</h2>
       <div class="types" id="types" role="radiogroup" aria-label="ประเภทข้อสอบ"></div>
+      <div class="fmt" id="scnFmt" hidden>
+        <span class="lab">ไฟล์ที่จะอัปโหลดเป็นแบบไหน</span>
+        <div class="fmtg" role="radiogroup" aria-label="รูปแบบไฟล์ Scenario">
+          <button class="fmto" role="radio" aria-checked="true" data-f="card"><svg width="34" height="26" viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1" width="32" height="24" rx="2.5"/><path d="M12 1v24M1 7h32M1 13h32M1 19h32"/></svg><b>บัตรข้อสอบของคณะ</b><small>ตาราง Item card มีแถว โจทย์ (Stem) คำถาม (Lead-in) ตัวเลือก และคำตอบที่ถูกต้อง</small></button>
+          <button class="fmto" role="radio" aria-checked="false" data-f="plain"><svg width="34" height="26" viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1" width="32" height="24" rx="2.5"/><path d="M6 7h14M6 12h22M9 16h12M9 20h10"/></svg><b>Word ทั่วไป</b><small>ขึ้นต้น stem ด้วย Stem 1: แล้วตามด้วยข้อ 1. 2. 3. และตัวเลือก ทำเฉลยด้วยตัวหนาหรือสี</small></button>
+        </div>
+        <div class="fmta" id="fmtAct"></div>
+        <label class="chk" id="objWrap"><input type="checkbox" id="optObj" checked><span>ใส่ $Taxonomy จาก สาขาวิชา › Professional task › Learning objectives ที่ติ๊กไว้ ข้อที่ติ๊กไม่ครบจะเว้นว่าง</span></label>
+        <div class="fnote" id="fmtNote" hidden></div>
+      </div>
       <p class="hint" id="hint"></p>
     </section>
     <section class="step">
@@ -333,7 +386,7 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9 13 3-3 3 3"/></svg>
           <strong>ลากไฟล์ .docx มาวาง หรือคลิกเพื่อเลือก</strong>
           <span>เลือกได้หลายไฟล์ ระบบจะรวมเป็นชุดเดียว ไฟล์ไม่ถูกส่งออกจากเครื่องของคุณ</span>
-          <input type="file" id="fileIn" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple class="sr">
+          <input type="file" id="fileIn" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" multiple class="sr">
         </label>
         <ul class="files" id="fileList"></ul>
       </div>
@@ -408,7 +461,8 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
       <li>เฉลยทำได้หลายแบบ ตัวหนา สีตัวอักษร ไฮไลต์ ขีดเส้นใต้ ใส่ * หรือบรรทัด “ตอบ ข”</li>
       <li>มีเฉลยรวมท้ายไฟล์ก็ได้ ขึ้นบรรทัดว่า “เฉลย” แล้วตามด้วย 1. ก 2. ค 3. ข</li>
       <li>บรรทัด “คำอธิบาย: ...” ใต้ข้อ จะกลายเป็น $Additional</li>
-      <li>รูปภาพและตารางในคำถามติดไปด้วย สมการและไฟล์ .doc รุ่นเก่ายังไม่รองรับ</li>
+      <li>รูปภาพและตารางในคำถามติดไปด้วย สมการยังไม่รองรับ ไฟล์ .doc รุ่นเก่าให้เปิดใน Word แล้ว Save As เป็น .docx ก่อน</li>
+      <li>Scenario ใช้บัตรข้อสอบ (Item card) ของคณะได้โดยไม่ต้องแก้ไฟล์ ดูตัวอย่างได้ที่การ์ด “บัตรข้อสอบของคณะ”</li>
     </ul>
   </div>
 </section>
@@ -420,8 +474,8 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
     <div class="gflow" aria-hidden="true"><span>Word ไฟล์เดียว</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-5-5 5 5-5 5"/></svg><span>แอปนี้</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-5-5 5 5-5 5"/></svg><span>.zip ไฟล์ละ stem</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-5-5 5 5-5 5"/></svg><span>getA ทีละ scenario</span></div>
     <h3>เตรียมในแอปนี้ (ทำครั้งเดียว)</h3>
     <ol class="gsteps">
-      <li><div><b>ทำไฟล์ Word ตามแบบ</b><p>ขึ้นต้นแต่ละ stem ด้วย <code>Stem 1:</code> ตามด้วยข้อความโจทย์ ใส่รูปหรือตารางได้ จากนั้นพิมพ์ lead-in เป็นข้อ 1. 2. 3. พร้อมตัวเลือก a–e และทำเฉลยด้วยตัวหนา สีแดง หรือไฮไลต์ เลขข้อจะนับต่อทั้งไฟล์หรือเริ่ม 1 ใหม่ทุก stem ก็ได้ ดาวน์โหลดไฟล์ตัวอย่างได้ที่ท้ายหน้า</p></div></li>
-      <li><div><b>เลือกประเภท Scenario แล้วอัปโหลด</b><p>ตรวจว่าทุก stem มี lead-in ครบและมีเฉลยทุกข้อ stem ที่มีปัญหาจะขึ้นป้ายสีแดง กด “ต้องแก้” เพื่อดูเฉพาะจุดนั้น</p></div></li>
+      <li><div><b>เตรียมไฟล์</b><p>ใช้<b>บัตรข้อสอบ (Item card) ของคณะ</b>ได้เลยโดยไม่ต้องแก้ แอปอ่านโจทย์ คำถาม ตัวเลือก คำตอบที่ถูกต้อง และเหตุผลจากตาราง ถ้าเป็นไฟล์ .doc ให้ Save As เป็น .docx ก่อน หรือใช้ Word ทั่วไปที่ขึ้นต้นแต่ละ stem ด้วย <code>Stem 1:</code> แล้วตามด้วย lead-in ข้อ 1. 2. 3. ที่ทำเฉลยด้วยตัวหนาหรือสี</p></div></li>
+      <li><div><b>เลือก Scenario และรูปแบบไฟล์ แล้วอัปโหลด</b><p>อัปโหลดหลายไฟล์พร้อมกันได้ ตรวจว่าทุก stem มี lead-in ครบและเฉลยตรงกับตัวเลือก stem ที่มีปัญหาจะขึ้นป้ายสีแดง กด “ต้องแก้” เพื่อดูเฉพาะจุดนั้น</p></div></li>
       <li><div><b>ดาวน์โหลดชุด Scenario แล้วแตกไฟล์ .zip</b><p>จะได้ <code>00_รายการ_Stem.docx</code> ที่มีข้อความ stem ทุกข้อ กับโฟลเดอร์ <code>ไฟล์นำเข้า</code> ที่มีไฟล์ S001, S002 … ไฟล์ละหนึ่ง stem</p></div></li>
     </ol>
     <h3>ทำใน getA (วนทีละ stem)</h3>
@@ -439,6 +493,10 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
       <li>ชื่อเมนูใน getA อาจต่างเล็กน้อยตามเวอร์ชัน ดูคู่มือของ getA ประกอบ</li>
     </ul>
   </div>
+</dialog>
+<dialog class="guide-d cardprev" id="cardPrev" aria-labelledby="cpTitle">
+  <div class="gd-h"><h2 id="cpTitle">บัตรข้อสอบ (Item card) ที่แอปอ่านได้</h2><button class="icon" data-act="cpclose" aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="gd-b" id="cpBody"></div>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -468,7 +526,7 @@ const TYPES=[
 const TNAME=Object.fromEntries(TYPES.map(t=>[t.k,t.th]));
 
 const S={type:'MCHOICE',mode:'file',files:[],qs:[],stems:[],done:new Set(),ignored:[],view:'check',only:false,
-  opts:{marks:{b:true,color:true,hl:true,u:true},score:'',tag:'',essayType:'auto',tfMode:'separate',tfHeading:'ข้อความต่อไปนี้ถูกหรือผิด'}};
+  opts:{marks:{b:true,color:true,hl:true,u:true},score:'',tag:'',essayType:'auto',tfMode:'separate',tfHeading:'ข้อความต่อไปนี้ถูกหรือผิด',scnFmt:'card',tax:true}};
 
 /* ---------- segment utils ---------- */
 const segText=segs=>segs.map(s=>s.img?'':s.t).join('');
@@ -600,7 +658,7 @@ function runContent(r,props,segs,ctx){
       case 'br':case 'cr':push('\n');break;
       case 'noBreakHyphen':push('-');break;
       case 'sym':{const ch=(wv(c,'char')||'').toUpperCase();const f=(wv(c,'font')||'').toLowerCase();
-        if(f.includes('wingdings')){if(ch==='F0FC'||ch==='F0FE')push('✓');else if(ch==='F0FB'||ch==='F0FD')push('✗')}
+        if(f.includes('wingdings')){if(['F0FC','F0FE','F050','F052','F054'].includes(ch))push('✓');else if(ch==='F0FB'||ch==='F0FD')push('✗');else if(['F071','F06F','F0A8','F0A3','F0A1','F072'].includes(ch))push('❑')}
         else if(ch){const code=parseInt(ch,16);if(code&&code<0xF000)push(String.fromCharCode(code))}
         break}
       case 'drawing':case 'pict':{const s=imageSeg(c,ctx);if(s)segs.push(s);break}
@@ -683,10 +741,12 @@ async function readDocx(file,fi){
   const ctx={fi,rels:relMap,N:parseNumbering(num),st:parseStyles(sty),counters:{},warn:new Set()};
   const body=parseXML(doc).getElementsByTagNameNS(W_NS,'body')[0];
   const lines=[];bodyLines(body,ctx,lines);
+  const cards=parseCards(body,Object.assign({},ctx,{counters:{}}));
   const urls={};
-  const paths=new Set();for(const l of lines){for(const s of l.segs)if(s.img)paths.add(s.img.path);if(l.table)Object.values(l.table.rids).forEach(p=>paths.add(p))}
+  const cardLines=cards.flatMap(c=>[...c.stem,...c.leads.flatMap(l=>[...l.q,...l.opts])]);
+  const paths=new Set();for(const l of [...lines,...cardLines]){for(const s of l.segs)if(s.img)paths.add(s.img.path);if(l.table)Object.values(l.table.rids).forEach(p=>paths.add(p))}
   for(const p of paths){const f=zip.file(p);if(f&&/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(p)){const b=await f.async('blob');urls[p]=URL.createObjectURL(p.toLowerCase().endsWith('.svg')?new Blob([b],{type:'image/svg+xml'}):b)}}
-  return{name:file.name,zip,lines,urls,warn:ctx.warn};
+  return{name:file.name,zip,lines,cards,urls,warn:ctx.warn};
 }
 
 /* ---------- pasted HTML reading ---------- */
@@ -726,6 +786,159 @@ function htmlLines(root){
   for(const c of root.childNodes)walk(c);
   return lines.filter(l=>segText(l.segs).trim());
 }
+
+/* ---------- faculty item card (บัตรข้อสอบ) ---------- */
+const CHK=/[✓✔☑☒■✗üþ]/;
+const labN=s=>String(s).replace(/[\s -❑□☐✓✔☑☒■üþ()（）]/g,'').replace(/^[0-9๐-๙.]+/,'').toLowerCase();
+function cardKind(l){
+  if(/^(โจทย์|stem)/.test(l))return'stem';
+  if(/เหตุผล|อ้างอิง|reference|rationale/.test(l))return'why';
+  if(/^(คำถาม|lead-?in)/.test(l))return'lead';
+  if(/^(ตัวเลือก|option)/.test(l))return'opt';
+  if(/^(คำตอบที่ถูก|เฉลย|answer|correctanswer|key)/.test(l))return'ans';
+  if(/learningobjective/.test(l))return'obj';
+  if(/professionaltask/.test(l))return'ptask';
+  if(/^สาขาวิชา/.test(l))return'subj';
+  return null;
+}
+const TAX_L1="CDA-P2 ภาควิทยาคลินิกทันตกรรม";
+const TAX={"01 วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก":{"1. Health promotion & Prevention":["3. Problem solving"],"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["1. Recall/Comprehension","2. Application","3. Problem solving"],"4. Patient management & treatment":["1. Recall/Comprehension","3. Problem solving"]},"02 ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า":{"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["1. Recall/Comprehension","2. Application","3. Problem solving"],"4. Patient management & treatment":["2. Application","3. Problem solving"]},"03 ศัลยศาสตร์ช่องปาก":{"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["1. Recall/Comprehension","2. Application","3. Problem solving"],"4. Patient management & treatment":["2. Application","3. Problem solving"],"5. Procedures":["1. Recall/Comprehension","2. Application","3. Problem solving"]},"04 ปริทันตวิทยา":{"1. Health promotion & Prevention":["2. Application","3. Problem solving"],"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["2. Application","3. Problem solving"],"4. Patient management & treatment":["1. Recall/Comprehension","2. Application","3. Problem solving"],"5. Procedures":["1. Recall/Comprehension","2. Application"]},"05 ทันตกรรมบูรณะ/หัตถการ":{"1. Health promotion & Prevention":["2. Application"],"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["2. Application","3. Problem solving"],"4. Patient management & treatment":["2. Application","3. Problem solving"],"5. Procedures":["1. Recall/Comprehension","2. Application","3. Problem solving"]},"06 วิทยาเอ็นโดดอนต์":{"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application"],"3. Data gathering & Diagnosis":["2. Application","3. Problem solving"],"4. Patient management & treatment":["1. Recall/Comprehension","2. Application","3. Problem solving"],"5. Procedures":["1. Recall/Comprehension","2. Application","3. Problem solving"]},"07 ทันตกรรมประดิษฐ์":{"1. Health promotion & Prevention":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["1. Recall/Comprehension","2. Application","3. Problem solving"],"4. Patient management & treatment":["1. Recall/Comprehension","2. Application","3. Problem solving"],"5. Procedures":["1. Recall/Comprehension","2. Application","3. Problem solving"]},"08 ทันตกรรมจัดฟัน":{"1. Health promotion & Prevention":["1. Recall/Comprehension","2. Application"],"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["1. Recall/Comprehension","2. Application","3. Problem solving"],"4. Patient management & treatment":["3. Problem solving"]},"09 ทันตกรรมสำหรับเด็ก":{"1. Health promotion & Prevention":["1. Recall/Comprehension","2. Application","3. Problem solving"],"2. Mechanism of diseases":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis":["2. Application","3. Problem solving"],"4. Patient management & treatment":["1. Recall/Comprehension","2. Application","3. Problem solving"],"5. Procedures":["1. Recall/Comprehension","2. Application","3. Problem solving"]},"10 ทันตกรรมชุมชน":{"1. Health promotion & Prevention (Concepts และเรื่องอื่นๆ)":["1. Recall/Comprehension","2. Application","3. Problem solving"],"2. Mechanism of diseases (Social Determinants, Risk Factor, Cause & Effect)":["1. Recall/Comprehension","2. Application","3. Problem solving"],"3. Data gathering & Diagnosis (Community Diagnosis)":["1. Recall/Comprehension","2. Application","3. Problem solving"],"4. Patient management & treatment (Planning, Implement & Evaluation)":["1. Recall/Comprehension","2. Application","3. Problem solving"]}};
+const SUBJ_RE=[[/\bDIAG/i,'01'],[/\bOCCLUSION/i,'02'],[/\bSUR\b/i,'03'],[/\bPERIO\b/i,'04'],[/\bOPER\b/i,'05'],[/\bENDO\b/i,'06'],[/\bPROSTH/i,'07'],[/\bORTHO\b/i,'08'],[/\bPEDO\b/i,'09'],[/PUBLIC\s*HEALTH/i,'10']];
+const SUBJ_NAME={'01':'DIAG','02':'OCCLUSION','03':'SUR','04':'PERIO','05':'OPER','06':'ENDO','07':'PROSTH','08':'ORTHO','09':'PEDO','10':'PUBLIC HEALTH'};
+const PT_RE=[[/health\s*promotion/i,'1'],[/mechanism/i,'2'],[/data\s*gathering/i,'3'],[/(?:pt\.?|patient)\s*manag/i,'4'],[/procedure/i,'5']];
+const PT_NAME={'1':'Health promotion','2':'Mechanism of diseases','3':'Data gathering & diagnosis','4':'Pt. Management','5':'Procedures'};
+const OBJ_NUM={'Recall':'1','Application':'2','Problem solving':'3'};
+function taxOf(c){
+  const n=(a,what)=>!a||!a.length?`${what} ไม่ได้ติ๊ก`:a.length>1?`${what} ติ๊กไว้ ${a.length} ช่อง`:null;
+  const why=n(c.subj,'สาขาวิชา')||n(c.ptask,'Professional task')||n(c.obj,'Learning objectives');
+  if(why)return{why};
+  const b=Object.keys(TAX).find(k=>k.startsWith(c.subj[0]+' '));
+  if(!b)return{why:`สาขา ${SUBJ_NAME[c.subj[0]]} ยังไม่มีใน taxonomy ของ getA`};
+  const l3=Object.keys(TAX[b]).find(k=>k.startsWith(c.ptask[0]+'.'));
+  if(!l3)return{why:`${b} ไม่มี “${PT_NAME[c.ptask[0]]}” ใน taxonomy ของ getA`};
+  const l4=TAX[b][l3].find(k=>k.startsWith(OBJ_NUM[c.obj[0]]+'.'));
+  if(!l4)return{why:`taxonomy ของ getA ไม่มีชุด ${b.slice(0,2)} › ${PT_NAME[c.ptask[0]]} › ${c.obj[0]}`};
+  return{path:[TAX_L1,b,l3,l4].join(' > ')};
+}
+const OBJ=[[/recall/i,'Recall'],[/applica/i,'Application'],[/problem\s*solv|problem/i,'Problem solving']];
+const OBJ_TAG={'Recall':'Recall','Application':'Application','Problem solving':'ProblemSolving'};
+function readChecks(text,list,anchor=/objectives?/i){
+  const am=anchor.exec(text);if(am)text=text.slice(am.index+am[0].length);
+  const hits=list.map(([re,name])=>{const m=re.exec(text);return m?{name,i:m.index,e:m.index+m[0].length}:null}).filter(Boolean).sort((a,b)=>a.i-b.i);
+  const on=[];let prev=0;
+  for(const h of hits){const seg=text.slice(prev,h.i);if(CHK.test(seg))on.push(h.name);prev=h.e}
+  return on;
+}
+function labelText(tc){let o='';for(const t of tc.getElementsByTagNameNS(W_NS,'t')){let ok=true;for(let e=t.parentNode;e&&e!==tc;e=e.parentNode)if(e.localName==='txbxContent'){ok=false;break}if(ok)o+=t.textContent}return o}
+function cardKindLoose(l){
+  if(/เหตุผล|อ้างอิง/.test(l))return'why';
+  if(/learningobjective/.test(l))return'obj';
+  if(/professionaltask/.test(l))return'ptask';
+  if(/สาขาวิชา/.test(l))return'subj';
+  if(/ผู้ออก|วันเดือน/.test(l))return null;
+  if(/โจทย์/.test(l))return'stem';
+  if(/คำถาม|lead-?in/.test(l))return'lead';
+  if(/ตัวเลือก|options?/.test(l))return'opt';
+  if(/คำตอบที่ถูก/.test(l))return'ans';
+  return null;
+}
+function cellLines(tc,ctx){const o=[];bodyLines(tc,ctx,o);return o}
+function parseCards(body,ctx){
+  const cards=[];
+  for(const tbl of body.getElementsByTagNameNS(W_NS,'tbl')){
+    const rows=kids(tbl,'tr').map(tr=>kids(tr,'tc')).filter(t=>t.length>=2);
+    const kinds=rows.map(t=>{const l=labN(labelText(t[0]));return cardKind(l)||cardKindLoose(l)});
+    if(!kinds.includes('stem')||!kinds.includes('lead'))continue;
+    const card={stem:[],leads:[]};let cur=null;
+    rows.forEach((tcs,k)=>{
+      const kd=kinds[k];if(!kd)return;
+      const val=cellLines(tcs[tcs.length-1],ctx);
+      const plain=ls=>ls.filter(l=>!l.table).map(l=>segText(l.segs.filter(x=>!x.auto))).join('\n').trim();
+      if(kd==='stem'){card.stem=val;return}
+      if(kd==='lead'){cur={q:val,opts:[],ans:'',why:'',obj:[],subj:[],ptask:[]};card.leads.push(cur);return}
+      if(!cur)return;
+      if(kd==='opt')cur.opts=val;
+      else if(kd==='ans')cur.ans=plain(val).replace(/\n+/g,' ');
+      else if(kd==='why')cur.why=plain(val).replace(/\n+/g,' ');
+      else if(kd==='obj')cur.obj=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),OBJ);
+      else if(kd==='subj')cur.subj=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),SUBJ_RE,/สาขาวิชา/);
+      else if(kd==='ptask')cur.ptask=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),PT_RE,/task/i);
+    });
+    cards.push(card);
+  }
+  return cards;
+}
+function cardLab(t){
+  const m=/^[\s ]*[(（]?[\s ]*([กขคงจฉ]|[a-eA-E]|[1-9๑-๙])[\s ]*([.)）])([\s ]*)/.exec(t);
+  if(!m)return null;
+  if(/[0-9๑-๙]/.test(m[1])&&!m[3]&&/^[0-9๐-๙]/.test(t.slice(m[0].length)))return null;
+  return{lab:m[1],len:m[0].length};
+}
+const nrm=s=>String(s).toLowerCase().replace(/[®™]/g,'').replace(/[\s ]+/g,' ').replace(/^[\s.,;:]+|[\s.,;:]+$/g,'').trim();
+function simR(a,b){
+  if(a===b)return 1;if(!a||!b)return 0;
+  const m=a.length,n=b.length;let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return 1-prev[n]/Math.max(m,n);
+}
+function cardChoices(lines,q){
+  const items=[];
+  for(const l of lines){
+    if(l.table){if(items.length)items[items.length-1].extras.push(l);else q.extras.push(l);continue}
+    const segs=l.segs.filter(s=>!s.auto),t=segText(segs);
+    if(!t.trim()){if(segs.some(s=>s.img)){if(items.length)items[items.length-1].extras.push(l);else q.extras.push(l)}continue}
+    items.push({segs,lab:cardLab(t),extras:[]});
+  }
+  const labs=items.map(x=>x.lab).filter(Boolean);
+  let labeled=labs.length>=Math.ceil(items.length/2);
+  if(labeled){const ix=labs.map(x=>labIdx(x.lab));labeled=ix.every((v,k)=>v>=0&&(k===0||v>ix[k-1]))}
+  return items.map(x=>{const c=makeChoice(labeled&&x.lab?sliceSegs(x.segs,x.lab.len):x.segs,labeled&&x.lab?x.lab.lab:null,false);c.extras.push(...x.extras);return c});
+}
+function resolveCardAns(q,raw){
+  const notes=[],warn=t=>notes.push({lvl:'warn',t}),err=t=>notes.push({lvl:'err',t});
+  raw=String(raw||'').trim();
+  if(!raw){err('ช่อง “คำตอบที่ถูกต้อง” ในบัตรว่าง คลิกเลือกคำตอบเอง');return{i:-1,notes}}
+  const L=cardLab(raw);const lab=L?L.lab:null,txt=L?raw.slice(L.len):raw,T=nrm(txt);
+  const opts=q.choices.map(c=>nrm(segText(c.segs))),D=i=>dispLab(q.choices[i],i);
+  let byLab=-1;
+  if(lab){const li=q.choices.findIndex(c=>c.label&&normLab(c.label)===normLab(lab));
+    if(li>=0)byLab=li;else if(!q.choices.some(c=>c.label)){const ix=labIdx(lab);if(ix>=0&&ix<q.choices.length)byLab=ix}}
+  const byText=T?opts.indexOf(T):-1;
+  if(byText>=0){if(byLab>=0&&byLab!==byText)warn(`เฉลยในบัตรเขียน “${raw}” แต่ตัวเลือก ${lab} คือ “${segText(q.choices[byLab].segs).trim()}” ใช้ตามข้อความ (ตัวเลือก ${D(byText)}) ตรวจอีกครั้ง`);return{i:byText,notes}}
+  if(!T&&byLab>=0)return{i:byLab,notes};
+  if(byLab>=0){const o=opts[byLab];if(simR(T,o)>=.6||(o&&(o.includes(T)||T.includes(o)))){warn(`เฉลยในบัตร “${txt.trim()}” สะกดต่างจากตัวเลือก ${D(byLab)} เล็กน้อย ใช้ตัวเลือก ${D(byLab)}`);return{i:byLab,notes}}}
+  let best=-1,bs=0;
+  opts.forEach((o,i)=>{let v=simR(T,o);if(o&&T&&(o.includes(T)||T.includes(o))&&Math.min(o.length,T.length)/Math.max(o.length,T.length)>=.5)v=Math.max(v,.9);if(v>bs){bs=v;best=i}});
+  if(bs>=.8){warn(`เฉลยในบัตร “${raw}” ใกล้เคียงตัวเลือก ${D(best)} มากที่สุด ตรวจอีกครั้ง`);return{i:best,notes}}
+  if(byLab>=0){warn(`เฉลยในบัตร “${raw}” ข้อความไม่ตรงกับตัวเลือก ${D(byLab)} ใช้ตามเลขข้อ ตรวจอีกครั้ง`);return{i:byLab,notes}}
+  err(`เฉลยในบัตร “${raw}” ไม่ตรงกับตัวเลือกใด คลิกเลือกคำตอบที่ถูกเอง`);
+  return{i:-1,notes};
+}
+const STEM_HDR=/^[\s\u00a0]*(?:case[\s\u00a0]*)?stem[\s\u00a0]*[0-9๐-๙]*[\s\u00a0]*[:：.]?[\s\u00a0]*$/i;
+function buildCards(files){
+  const qs=[],stems=[];
+  files.forEach((f,fi)=>(f.cards||[]).forEach((cd,ci)=>{
+    const sl=cd.stem.filter(l=>l.table||!STEM_HDR.test(segText(l.segs))||l.segs.some(s=>s.img));
+    const fst=sl.findIndex(l=>!l.table&&segText(l.segs).trim());
+    const stem={id:++UID,num:null,segs:fst>=0?trimSegs(sl[fst].segs.filter(x=>!x.auto)):[],extras:sl.filter((_,k)=>k!==fst),n:0,card:true,src:`${f.name.replace(/\.docx$/i,'')} · บัตรที่ ${ci+1}`};
+    stems.push(stem);
+    cd.leads.forEach((ld,li)=>{
+      const ql=ld.q.slice(),qf=ql.findIndex(l=>!l.table&&segText(l.segs).trim());
+      let segs=qf>=0?ql[qf].segs.filter(x=>!x.auto):[];const t=segText(segs),m=/^[\s ]*[0-9๐-๙]{1,2}[\s ]*[.)][\s ]*(?![0-9๐-๙])/.exec(t);
+      if(m&&t.slice(m[0].length).trim())segs=sliceSegs(segs,m[0].length);
+      const q={id:++UID,num:li+1,segs:[],extras:ql.filter((_,k)=>k!==qf),choices:[],answers:[],expl:ld.why?[ld.why]:[],tf:null,indent:0,auto:null,math:ql.some(l=>l.math)||ld.opts.some(l=>l.math),keyAns:null,sel:null,tfSel:{},order:null,kw:null,itemKw:{},typeOv:null,essayType:null,stem:stem.id};
+      setStem(q,segs);
+      q.choices=cardChoices(ld.opts,q);
+      const r=resolveCardAns(q,ld.ans);
+      q.card={raw:ld.ans,i:r.i,notes:r.notes,obj:ld.obj,subj:ld.subj,ptask:ld.ptask};q.card.tax=taxOf(q.card);
+      stem.n++;qs.push(q);
+    });
+  }));
+  stems.forEach((st,i)=>st.idx=i+1);
+  return{qs,stems,ignored:[]};
+}
+const hasCards=()=>S.mode==='file'&&S.files.some(f=>f.cards&&f.cards.length);
+const cardMode=()=>S.type==='SCENARIO'&&S.opts.scnFmt==='card'&&S.mode==='file';
 
 /* ---------- question building ---------- */
 const WS='[\\s\\u00a0]';
@@ -901,7 +1114,7 @@ function ansSel(q){
   const set=new Set();texts.forEach(t=>labelsToList(q,t).forEach(i=>set.add(i)));
   return set.size?set:null;
 }
-const sel=q=>q.sel??ansSel(q)??detSel(q);
+const sel=q=>q.sel??(q.card?new Set(q.card.i>=0?[q.card.i]:[]):(ansSel(q)??detSel(q)));
 function sortOrder(q){
   if(q.order)return q.order;
   const n=q.choices.length;
@@ -960,7 +1173,12 @@ function issues(q,t){
   if(stemEmpty&&!(t==='TF'&&tfStatements(q).grouped))err('ไม่มีข้อความคำถาม');
   if(t==='MCHOICE'||t==='MCHECK'){
     if(q.choices.length<2)err('มีตัวเลือกไม่ถึง 2 ข้อ');
-    const s=sel(q);if(!s.size)err('ยังไม่ระบุคำตอบ');else if(t==='MCHOICE'&&s.size>1)err(`ทำเฉลยไว้ ${s.size} ตัวเลือก`);
+    const s=sel(q),cardErr=q.card&&q.sel==null&&q.card.notes.some(x=>x.lvl==='err');
+    if(!s.size){if(!cardErr)err('ยังไม่ระบุคำตอบ')}else if(t==='MCHOICE'&&s.size>1)err(`ทำเฉลยไว้ ${s.size} ตัวเลือก`);
+  }
+  if(q.card){
+    if(q.sel==null)q.card.notes.forEach(x=>I.push(x));
+    if(q.choices.length>=2&&q.choices.length!==5)warn(`มี ${q.choices.length} ตัวเลือก บัตรข้อสอบกำหนด 5 ตัวเลือก ตรวจว่ามีตัวเลือกหายไหม`);
   }
   if(t==='SORT'&&q.choices.length<2)err('มีรายการไม่ถึง 2 รายการ');
   if(t==='TF'&&tfStatements(q).list.some(x=>x.val==null))err('ยังไม่ระบุ ถูก/ผิด');
@@ -975,7 +1193,7 @@ function issues(q,t){
 function buildEntries(type,qs,extraTag){
   const E=[],score=S.opts.score.trim(),tag=[S.opts.tag.trim(),extraTag].filter(Boolean).join('::');
   const stem=q=>({m:'$Q',segs:q.segs,extras:q.extras,keepB:true,gap:true});
-  const tail=(q,withScore)=>{if(withScore&&score)E.push({m:'$Score',text:score});if(q.expl.length)E.push({m:'$Additional',text:q.expl.join(' ')});if(tag)E.push({m:'$Tag',text:tag})};
+  const tail=(q,withScore)=>{if(withScore&&score)E.push({m:'$Score',text:score});if(q.expl.length)E.push({m:'$Additional',text:q.expl.join(' ')});if(S.opts.tax&&q.card&&q.card.tax.path)E.push({m:'$Taxonomy',text:q.card.tax.path});if(tag)E.push({m:'$Tag',text:tag})};
   if(type==='TF'){
     const heading=S.opts.tfHeading.trim()||'ข้อความต่อไปนี้ถูกหรือผิด';
     const pushTF=(st,k)=>{E.push({m:'$'+(k+1),segs:st.segs,extras:st.extras,keepB:true});if(st.val!=null)E.push({m:'$Answer'+(k+1),text:st.val?'true':'false'});if(score)E.push({m:'$Score'+(k+1),text:score})};
@@ -1112,7 +1330,7 @@ const stemTag=st=>'Stem'+pad3(st.idx);
 function stemPlain(st){return[segText(st.segs),...st.extras.map(l=>l.table?l.table.rows.map(r=>r.join('\t')).join('\n'):segText(l.segs))].map(x=>x.trim()).filter(Boolean).join('\n')}
 function stemFile(st){const t=stemPlain(st).replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/[\s\u00a0]+/g,'_').replace(/^_+|_+$/g,'').slice(0,28).replace(/_+$/,'');return`S${pad3(st.idx)}${t?'_'+t:''}.docx`}
 const stemHasImg=st=>st.segs.some(x=>x.img)||st.extras.some(l=>l.table||l.segs.some(x=>x.img));
-function stemIssues(st){const I=[];if(!stemQs(st).length)I.push({lvl:'err',t:'Stem นี้ยังไม่มี lead-in'});if(!stemPlain(st)&&!stemHasImg(st))I.push({lvl:'err',t:'ไม่มีข้อความ stem'});return I}
+function stemIssues(st){const I=[];if(!stemQs(st).length)I.push({lvl:'err',t:'Stem นี้ยังไม่มี lead-in'});else if(st.card&&stemQs(st).length!==3)I.push({lvl:'warn',t:`มี ${stemQs(st).length} lead-in บัตรข้อสอบกำหนด 3`});if(!stemPlain(st)&&!stemHasImg(st))I.push({lvl:'err',t:'ไม่มีข้อความ stem'});return I}
 const stemBad=st=>stemIssues(st).some(x=>x.lvl==='err')||stemQs(st).some(isBad);
 const doneKey=()=>'geta-scn:'+baseName();
 function loadDone(){S.done=new Set();try{JSON.parse(localStorage.getItem(doneKey())||'[]').forEach(x=>S.done.add(x))}catch(e){}}
@@ -1138,7 +1356,7 @@ function readme(){
   return['ชุดไฟล์ Scenario สำหรับนำเข้า getA',`ไฟล์ต้นฉบับ: ${baseName()}   ${S.stems.length} stem`,'',
   'ในชุดนี้มี','- 00_รายการ_Stem.docx  ข้อความ stem ทุกข้อ (รวมรูปและตาราง) ไว้ก๊อปไปวางตอนสร้าง Scenario','- โฟลเดอร์ ไฟล์นำเข้า  ไฟล์ #MCHOICE ไฟล์ละ 1 stem ตั้งชื่อ S001, S002 ... ตามลำดับ','',
   'ทำใน getA ทีละ stem','1. สร้าง Scenario ใหม่ ตั้งชื่อ เช่น Stem 001 แล้ววางข้อความ stem จากไฟล์รายการ Stem','2. ใช้คำสั่ง Import to scenario เลือก Scenario ที่เพิ่งสร้าง แล้วเลือกไฟล์ S001_....docx','3. ติ๊กช่องในไฟล์รายการ Stem หรือในแอป แล้วทำ stem ถัดไป','',
-  'ทุกข้อมีแท็ก Stem001, Stem002 ... ติดไปแล้ว ใช้ค้นหาหรือตรวจย้อนได้','ทุก 10 stem แนะนำให้เปิดดูใน getA ว่าข้อย่อยเข้าถูก Scenario'].join('\r\n');
+  'ทุกข้อมีแท็ก Stem001, Stem002 ... ติดไปแล้ว ใช้ค้นหาหรือตรวจย้อนได้',...(cardMode()&&S.opts.tax?['$Taxonomy มาจาก สาขาวิชา › Professional task › Learning objectives ที่ติ๊กในบัตร ข้อที่ติ๊กไม่ครบหรือไม่ชัดจะเว้นว่าง ใส่เองในระบบภายหลัง']:[]),'ทุก 10 stem แนะนำให้เปิดดูใน getA ว่าข้อย่อยเข้าถูก Scenario'].join('\r\n');
 }
 async function doExportScenario(){
   const btn=$('#dl');btn.disabled=true;$('#dlLabel').textContent='กำลังสร้างไฟล์…';
@@ -1154,7 +1372,7 @@ async function doExportScenario(){
 }
 function stemHTML(st){
   const qs=stemQs(st),I=stemIssues(st),bad=stemBad(st),done=S.done.has(st.idx);
-  return`<section class="stem-block${bad?' bad':''}${done?' isdone':''}" id="st${st.id}" data-s="${st.id}"><div class="sth"><span class="stno">Stem ${pad3(st.idx)}</span><span class="tag">${qs.length} lead-in</span><span class="grow"></span><label class="done"><input type="checkbox" data-act="stdone"${done?' checked':''}>ทำใน getA แล้ว</label><button class="btn ghost sm" data-act="stcopy">คัดลอก stem</button><button class="btn ghost sm" data-act="stdl" title="${esc(stemFile(st))}">ไฟล์ S${pad3(st.idx)}</button></div><div class="stem-text">${segsHTML(st.segs)}${extrasHTML(st.extras,true)}</div>${I.length?`<ul class="issues">${I.map(x=>`<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul>`:''}</section>`;
+  return`<section class="stem-block${bad?' bad':''}${done?' isdone':''}" id="st${st.id}" data-s="${st.id}"><div class="sth"><span class="stno">Stem ${pad3(st.idx)}</span><span class="tag">${qs.length} lead-in</span>${st.src?`<span class="tag">${esc(st.src)}</span>`:''}<span class="grow"></span><label class="done"><input type="checkbox" data-act="stdone"${done?' checked':''}>ทำใน getA แล้ว</label><button class="btn ghost sm" data-act="stcopy">คัดลอก stem</button><button class="btn ghost sm" data-act="stdl" title="${esc(stemFile(st))}">ไฟล์ S${pad3(st.idx)}</button></div><div class="stem-text">${segsHTML(st.segs)}${extrasHTML(st.extras,true)}</div>${I.length?`<ul class="issues">${I.map(x=>`<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul>`:''}</section>`;
 }
 
 /* ---------- rendering ---------- */
@@ -1208,10 +1426,13 @@ function cardHTML(q,n){
   const lab=S.type==='SCENARIO'&&q.stem?`Lead-in ${S.qs.filter(x=>x.stem===q.stem).indexOf(q)+1}`:`ข้อ ${q.num??n}`;
   let h=`<article class="q${bad?' bad':''}" id="q${q.id}" data-q="${q.id}"><div class="qh"><span class="qno">${lab}</span>`;
   if(S.type==='AUTO')h+=`<select class="tsel" data-act="qtype" aria-label="ประเภทของข้อนี้">${TYPES.filter(x=>!['AUTO','SCENARIO'].includes(x.k)).map(x=>`<option value="${x.k}"${x.k===t?' selected':''}>${x.th}</option>`).join('')}</select>`;
+  if(q.card)h+=`<span class="obj${q.card.obj.length?'':' none'}">${q.card.obj.length?esc(q.card.obj.join(', ')):'ไม่พบ ✓ ใน Learning objectives'}</span>`;
   h+=`<span class="grow"></span><button class="icon" data-act="del" aria-label="ลบข้อ ${q.num??n}" title="ลบข้อนี้">${ICON_X}</button></div>`;
   h+=`<div class="stem${tfStmt?' statement':''}">${segsHTML(q.segs)}${extrasHTML(q.extras,true)}</div>`;
   h+=bodyHTML(q,t);
-  if(q.expl.length)h+=`<p class="expl"><span>คำอธิบาย</span> ${esc(q.expl.join(' '))}</p>`;
+  if(q.card){h+=`<p class="cardans"><span>คำตอบที่ถูกต้องในบัตร</span> ${esc(q.card.raw||'(ว่าง)')}</p>`;
+    if(S.opts.tax)h+=q.card.tax.path?`<p class="cardans tax"><span>Taxonomy</span> ${esc(q.card.tax.path.split(' > ').slice(1).join(' › '))}</p>`:`<p class="cardans tax none"><span>Taxonomy</span> เว้นว่าง เพราะ${esc(q.card.tax.why)}</p>`}
+  if(q.expl.length)h+=`<p class="expl"><span>${q.card?'เหตุผล':'คำอธิบาย'}</span> ${esc(q.expl.join(' '))}</p>`;
   if(I.length)h+=`<ul class="issues">${I.map(x=>`<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul>`;
   return h+'</article>';
 }
@@ -1256,11 +1477,17 @@ function renderCard(q){
   const n=S.qs.indexOf(q)+1;el.outerHTML=cardHTML(q,n);
   if(S.type==='SCENARIO'&&q.stem){const st=S.stems.find(x=>x.id===q.stem),e2=document.getElementById('st'+q.stem);if(st&&e2)e2.outerHTML=stemHTML(st)}
 }
+function objPill(){
+  const C=S.qs.filter(q=>q.card);if(!C.length)return'';
+  const n=k=>C.filter(q=>q.card.obj.includes(k)).length,none=C.filter(q=>!q.card.obj.length).length;
+  const tx=C.filter(q=>q.card.tax.path).length;
+  return`<span class="pill" title="นับจากเครื่องหมาย ✓ ใน Learning objectives">Recall ${n('Recall')} · Application ${n('Application')} · Problem solving ${n('Problem solving')}${none?` · ไม่ระบุ ${none}`:''}</span>${S.opts.tax?`<span class="pill" title="ข้อที่ติ๊กสาขาวิชา Professional task และ Learning objectives ครบ">Taxonomy ${tx}/${C.length}</span>`:''}`;
+}
 function renderBar(){
   if(S.type==='SCENARIO'){
     const ns=S.stems.length,nq=S.qs.length,bad=S.stems.filter(stemBad).length+S.qs.filter(q=>!q.stem).length,st=$('#stats');
     if(!bad&&S.only)S.only=false;
-    st.innerHTML=(ns||nq)?`<span class="pill">${ns} stem</span><span class="pill">${nq} lead-in</span>${bad?`<button class="pill bad" data-act="only" aria-pressed="${S.only}">ต้องแก้ ${bad} จุด${S.only?' (แสดงอยู่)':''}</button>`:''}<span class="pill ok">ทำใน getA แล้ว ${doneCount()}/${ns}</span><button class="pill" data-act="guide">ขั้นตอนนำเข้า</button>`:'';
+    st.innerHTML=(ns||nq)?`<span class="pill">${ns} stem</span><span class="pill">${nq} lead-in</span>${bad?`<button class="pill bad" data-act="only" aria-pressed="${S.only}">ต้องแก้ ${bad} จุด${S.only?' (แสดงอยู่)':''}</button>`:''}<span class="pill ok">ทำใน getA แล้ว ${doneCount()}/${ns}</span>${objPill()}<button class="pill" data-act="guide">ขั้นตอนนำเข้า</button>`:'';
     $('#dl').disabled=!ns;$('#dlLabel').textContent='ดาวน์โหลดชุด Scenario (.zip)';return;
   }
   const n=S.qs.length,bad=S.qs.filter(isBad).length;
@@ -1285,13 +1512,13 @@ function linesFromSource(){
   const out=[];S.files.forEach((f,i)=>{if(i)out.push({boundary:true,segs:[]});out.push(...f.lines)});return out;
 }
 function reparse(){
-  const r=build(linesFromSource());S.qs=r.qs;S.ignored=r.ignored;S.stems=r.stems;S.only=false;loadDone();
-  render();
+  const r=cardMode()?buildCards(S.files):build(linesFromSource());S.qs=r.qs;S.ignored=r.ignored;S.stems=r.stems;S.only=false;loadDone();
+  fmtNote();renderFiles();render();
 }
 async function addFiles(list){
   const arr=[...list];if(!arr.length)return;
   for(const f of arr){
-    if(/\.doc$/i.test(f.name)){toast(`${f.name} เป็นไฟล์ .doc รุ่นเก่า เปิดใน Word แล้วบันทึกเป็น .docx ก่อน`);continue}
+    if(/\.doc$/i.test(f.name)){toast(`${f.name} เป็นไฟล์ .doc รุ่นเก่า เปิดใน Word แล้ว Save As เป็น Word Document (.docx) ก่อนอัปโหลด`);continue}
     if(!/\.docx$/i.test(f.name)){toast(`${f.name} ไม่ใช่ไฟล์ .docx`);continue}
     try{const d=await readDocx(f,S.files.length);S.files.push(d);
       if(d.warn.has('chart'))toast('มีแผนภูมิในไฟล์ ซึ่ง getA ไม่รองรับ จึงข้ามไป');}
@@ -1300,17 +1527,16 @@ async function addFiles(list){
   renderFiles();reparse();
 }
 function renderFiles(){
-  $('#fileList').innerHTML=S.files.map((f,i)=>{const n=build(f.lines).qs.length;return`<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="nm">${esc(f.name)}</span><span class="ct">${n} ข้อ</span><button class="icon" data-act="rmfile" data-i="${i}" aria-label="เอา ${esc(f.name)} ออก">${ICON_X}</button></li>`}).join('');
+  $('#fileList').innerHTML=S.files.map((f,i)=>{const nl=(f.cards||[]).reduce((a,c)=>a+c.leads.length,0);const ct=cardMode()?`${(f.cards||[]).length} บัตร ${nl} lead-in`:`${build(f.lines).qs.length} ข้อ`;return`<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="nm">${esc(f.name)}</span><span class="ct">${ct}</span><button class="icon" data-act="rmfile" data-i="${i}" aria-label="เอา ${esc(f.name)} ออก">${ICON_X}</button></li>`}).join('');
 }
 function setMode(m){
   S.mode=m;$('#tabFile').setAttribute('aria-selected',m==='file');$('#tabPaste').setAttribute('aria-selected',m==='paste');
-  $('#paneFile').hidden=m!=='file';$('#panePaste').hidden=m!=='paste';reparse();
+  $('#paneFile').hidden=m!=='file';$('#panePaste').hidden=m!=='paste';refreshOpts();reparse();
 }
 function setType(k){
   const re=(S.type==='SCENARIO')!==(k==='SCENARIO');S.type=k;
   document.querySelectorAll('.type').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===k));
-  $('#hint').textContent=TYPES.find(t=>t.k===k).hint;
-  if(k==='SCENARIO')$('#hint').insertAdjacentHTML('beforeend','<br><button class="btn ghost sm" data-act="guide">ดูขั้นตอนนำเข้า Scenario</button>');
+  paintHint();$('#scnFmt').hidden=k!=='SCENARIO';refreshOpts();
   $('#optEssay').hidden=!['ESSAY','QUESTIONSET','AUTO'].includes(k);
   $('#optTF').hidden=!['TF','AUTO'].includes(k);
   if(re)reparse();else render();
@@ -1353,15 +1579,117 @@ async function sampleDocx(lines){
 function renderSamples(){
   $('#samples').innerHTML=TYPES.filter(t=>t.k!=='AUTO').map(t=>{
     const mini=SAMPLES[t.k].filter(l=>!/^(แบบทดสอบ|ข้อสอบจำลอง)/.test(l)).slice(0,6).map(l=>{const ind=/^ {2}/.test(l);const h=esc(l.trim()).replace(/\t/g,'   ').replace(/\[\[(.*?)\]\]/g,'<mark>$1</mark>');return`<div${ind?' class="in"':''}>${h}</div>`}).join('');
-    return`<article class="scard"><header><b>${t.th}</b><small>#${t.k}  ${SDESC[t.k]}</small></header><div class="mini">${mini}</div><footer><button class="btn ghost sm" data-act="sdl" data-k="${t.k}">ดาวน์โหลด .docx</button><button class="btn primary sm" data-act="stry" data-k="${t.k}">ลองแปลง</button>${t.k==='SCENARIO'?'<button class="btn ghost sm" data-act="guide">ขั้นตอน</button>':''}</footer></article>`;
+    const art=`<article class="scard"><header><b>${t.k==='SCENARIO'?'Scenario แบบ Word ทั่วไป':t.th}</b><small>#${t.k}  ${SDESC[t.k]}</small></header><div class="mini">${mini}</div><footer><button class="btn ghost sm" data-act="sdl" data-k="${t.k}">ดาวน์โหลด .docx</button><button class="btn primary sm" data-act="stry" data-k="${t.k}">ลองแปลง</button>${t.k==='SCENARIO'?'<button class="btn ghost sm" data-act="guide">ขั้นตอน</button>':''}</footer></article>`;
+    if(t.k!=='SCENARIO')return art;
+    const c=CARD_SAMPLE.stems[0],l=c.leads[0];
+    const card=`<article class="scard wide"><header><b>Scenario แบบบัตรข้อสอบของคณะ</b><small>Item card  บัตรละ 1 stem, 3 lead-in ใช้ไฟล์เดิมได้เลย</small></header><div class="mini"><table class="mtab"><tr><th>โจทย์ (Stem)</th><td>${esc(c.stem.slice(0,90))}…</td></tr><tr><th>คำถาม (Lead-in) ที่ 1</th><td>${esc(l.q)}</td></tr><tr><th>ตัวเลือก (Options)</th><td>1. ${esc(l.o[0])}<br>2. ${esc(l.o[1])}<br>3. ${esc(l.o[2])}<br>4. …</td></tr><tr><th>คำตอบที่ถูกต้อง</th><td><mark>${l.a+1}. ${esc(l.o[l.a])}</mark></td></tr></table></div><footer><button class="btn ghost sm" data-act="cardprev">ดูตัวอย่าง</button><button class="btn ghost sm" data-act="cardsdl">ดาวน์โหลด .docx</button><button class="btn primary sm" data-act="stry" data-k="CARD">ลองแปลง</button></footer></article>`;
+    return card+art;
   }).join('');
 }
 async function trySample(k){
-  const blob=await sampleDocx(SAMPLES[k]);
-  const file=new File([blob],`ตัวอย่าง_${k}.docx`);
-  S.files=[];setType(k);if(S.mode!=='file')setMode('file');
+  const card=k==='CARD';
+  const blob=card?await cardSampleDocx():await sampleDocx(SAMPLES[k]);
+  const file=new File([blob],card?'ตัวอย่าง_บัตรข้อสอบ.docx':`ตัวอย่าง_${k}.docx`);
+  if($('#cardPrev').open)$('#cardPrev').close();
+  S.files=[];if(card||k==='SCENARIO'){S.opts.scnFmt=card?'card':'plain';setFmt(S.opts.scnFmt)}setType(card?'SCENARIO':k);if(S.mode!=='file')setMode('file');
   await addFiles([file]);
   $('.review').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+
+/* ---------- item card sample ---------- */
+const CARD_SAMPLE={dept:'ทันตกรรมทั่วไป (ไฟล์ตัวอย่าง)',stems:[
+  {subj:'PEDO',stem:'เด็กชายอายุ 6 ปี มาตรวจฟันตามนัด ผู้ปกครองเล่าว่าให้ดื่มน้ำหวานและนมเปรี้ยวทุกคืนก่อนนอน ตรวจในช่องปากพบฟันกรามน้ำนมผุหลายซี่ ฟันซี่ 84 ผุลึกแต่ไม่มีอาการปวด',leads:[
+    {q:'ปัจจัยใดสัมพันธ์กับการเกิดฟันผุของเด็กรายนี้มากที่สุด',o:['การแปรงฟันวันละสองครั้ง','การใช้ยาสีฟันผสมฟลูออไรด์','การดื่มเครื่องดื่มรสหวานก่อนนอนเป็นประจำ','หมู่เลือดของเด็ก','การเข้านอนเร็ว'],a:2,why:'ขณะหลับน้ำลายไหลน้อย น้ำตาลก่อนนอนทำให้ pH ในช่องปากต่ำนาน',obj:0,pt:1},
+    {q:'เชื้อจุลินทรีย์ใดมีบทบาทหลักในการเริ่มต้นของโรคฟันผุ',o:['Porphyromonas gingivalis','Streptococcus mutans','Candida albicans','Treponema denticola','Aggregatibacter actinomycetemcomitans'],a:1,why:'',obj:0,pt:1},
+    {q:'คำแนะนำใดเหมาะสมที่สุดสำหรับผู้ปกครอง',o:['ให้ดื่มน้ำหวานหลังแปรงฟันแทน','เปลี่ยนเป็นน้ำผลไม้ทุกมื้อ','บ้วนปากด้วยน้ำเปล่าแทนการแปรงฟัน','รอให้ฟันแท้ขึ้นก่อนค่อยดูแล','งดเครื่องดื่มรสหวานก่อนนอน และแปรงฟันด้วยยาสีฟันผสมฟลูออไรด์'],a:4,why:'ลดความถี่ของน้ำตาลและเพิ่มฟลูออไรด์ ช่วยหยุดรอยผุระยะแรก',obj:1,pt:0}]},
+  {subj:'PERIO',stem:'ผู้ป่วยหญิงอายุ 45 ปี มาด้วยเหงือกบวมแดงและมีเลือดออกขณะแปรงฟัน มีโรคประจำตัวเป็นเบาหวานชนิดที่ 2 ควบคุมระดับน้ำตาลได้ไม่ดี ตรวจพบร่องลึกปริทันต์ 5–6 มม. หลายตำแหน่ง',leads:[
+    {q:'การวินิจฉัยที่เหมาะสมที่สุดคือข้อใด',o:['เหงือกอักเสบจากคราบจุลินทรีย์','โรคปริทันต์อักเสบ','เหงือกโตจากยา','แผลร้อนใน','มะเร็งช่องปาก'],a:1,why:'มีการสูญเสียการยึดเกาะและร่องลึกปริทันต์ 5–6 มม.',obj:1,pt:2},
+    {q:'ปัจจัยเสี่ยงทางระบบที่สำคัญที่สุดของผู้ป่วยรายนี้',o:['ความดันโลหิตต่ำ','โลหิตจางจากการขาดธาตุเหล็ก','ไมเกรน','เบาหวานที่ควบคุมได้ไม่ดี','ภูมิแพ้อากาศ'],a:3,why:'',obj:0,pt:1},
+    {q:'การรักษาขั้นแรกที่เหมาะสม',o:['ถอนฟันทุกซี่ที่มีร่องลึกปริทันต์','ผ่าตัดเหงือกทันที','ขูดหินน้ำลายและเกลารากฟัน ร่วมกับสอนทำความสะอาดช่องปาก','ให้ยาปฏิชีวนะเพียงอย่างเดียว','ใส่ฟันเทียมทั้งปาก'],a:2,why:'การรักษาระยะแรกคือกำจัดคราบจุลินทรีย์และหินน้ำลาย ร่วมกับควบคุมเบาหวาน',obj:2,pt:3}]}
+]};
+const SUBJ=[['SUR','PERIO','OPER','ENDO'],['PROSTH','OCCLUSION','PUBLIC HEALTH'],['PEDO','ORTHO','DIAG']];
+const PTASK=['Health promotion & prevention','Mechanism of diseases','Data gathering & diagnosis','Pt. Management','Procedures'];
+const OBJN=['Recall and comprehension','Application','Problem solving'];
+async function cardSampleDocx(){
+  const run=(t,b)=>t.split('\t').map((x,j)=>(j?'<w:r><w:tab/></w:r>':'')+(x?`<w:r>${b?'<w:rPr><w:b/><w:bCs/></w:rPr>':''}<w:t xml:space="preserve">${xe(x)}</w:t></w:r>`:'')).join('');
+  const par=(t,b)=>`<w:p><w:pPr><w:spacing w:after="20"/></w:pPr>${run(t,b)}</w:p>`;
+  const cell=(w,ps,sh)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${sh?'<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>':''}</w:tcPr>${ps.length?ps.map(x=>par(x)).join(''):'<w:p/>'}</w:tc>`;
+  const row=(lab,vals)=>`<w:tr>${cell(2700,[].concat(lab),true)}${cell(6900,[].concat(vals))}</w:tr>`;
+  const ck=(on,t)=>(on?'✓ ':'❑ ')+t;
+  const B='<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+  let body='';
+  CARD_SAMPLE.stems.forEach((st,k)=>{
+    if(k)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    body+=par('บัตรข้อสอบ Clinic (Item card)',true)+par('กรุณากรอกข้อมูล และใส่เครื่องหมาย ✓ ลงใน ❑ ให้ครบถ้วน ดังต่อไปนี้');
+    let rows=row('สาขาวิชา',CARD_SAMPLE.dept)+row('ผู้ออกข้อสอบ',[])+row('วันเดือนปีที่ออกข้อสอบ',[])+row('โจทย์ (Stem)',st.stem);
+    st.leads.forEach((ld,i)=>{
+      rows+=row(`คำถาม (Lead-in) ที่ ${i+1}`,ld.q)+row('ตัวเลือก (Options)',ld.o.map((o,j)=>`${j+1}. ${o}`))+row('คำตอบที่ถูกต้อง',`${ld.a+1}. ${ld.o[ld.a]}`)
+        +row('สาขาวิชา',SUBJ.map(g=>g.map(x=>ck(x===st.subj,x)).join('\t')))+row(['เหตุผลหรือเอกสารอ้างอิง','สำหรับคำตอบที่ถูกต้อง'],ld.why?[ld.why]:[])
+        +row('Professional task',PTASK.map((x,j)=>ck(j===ld.pt,x)))+row('Learning objectives',OBJN.map((x,j)=>ck(j===ld.obj,x)));
+    });
+    body+=`<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblBorders>${B}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="2700"/><w:gridCol w:w="6900"/></w:tblGrid>${rows}</w:tbl>`+par('');
+  });
+  return packDocx(body,{media:[],rels:[]});
+}
+function cardPrevHTML(){
+  const st=CARD_SAMPLE.stems[0],ld=st.leads[0];
+  const R=(lab,val,to,cls='')=>`<tr class="${cls}"><th>${lab}</th><td>${val}</td><td class="to">${to}</td></tr>`;
+  const blank='<span class="blank">เว้นว่างได้</span>';
+  const ck=(on,t)=>`<span class="ck">${on?'✓':'❑'} ${esc(t)}</span>`;
+  let h='<p>แอปอ่านบัตรข้อสอบตามแบบฟอร์มของคณะได้โดยไม่ต้องแก้ไฟล์ บัตรละ 1 stem มี lead-in 3 ข้อ ข้อละ 5 ตัวเลือก ในไฟล์เดียวมีกี่บัตรก็ได้ และอัปโหลดหลายไฟล์ (หลายสาขาวิชา) พร้อมกันได้ ช่องขวาสุดบอกว่าแต่ละแถวกลายเป็นอะไรในไฟล์ getA</p>';
+  h+='<div class="icwrap"><table class="icard"><tbody>';
+  h+=R('สาขาวิชา',esc(CARD_SAMPLE.dept),'ไม่ส่งออก','skip')+R('ผู้ออกข้อสอบ',blank,'ไม่ส่งออก','skip')+R('วันเดือนปีที่ออกข้อสอบ',blank,'ไม่ส่งออก','skip');
+  h+=R('โจทย์ (Stem)',esc(st.stem),'ข้อความ Scenario');
+  h+=R('คำถาม (Lead-in) ที่ 1',esc(ld.q),'$Q','lead');
+  h+=R('ตัวเลือก (Options)',`<ol>${ld.o.map(o=>`<li>${esc(o)}</li>`).join('')}</ol>`,'$1 – $5');
+  h+=R('คำตอบที่ถูกต้อง',esc(`${ld.a+1}. ${ld.o[ld.a]}`),'$Answer');
+  h+=R('สาขาวิชา',SUBJ.flat().map(x=>ck(x===st.subj,x)).join(''),'$Taxonomy ระดับ 2');
+  h+=R('เหตุผลหรือเอกสารอ้างอิง',esc(ld.why),'$Additional');
+  h+=R('Professional task',PTASK.map((x,j)=>ck(j===ld.pt,x)).join(''),'$Taxonomy ระดับ 3');
+  h+=R('Learning objectives',OBJN.map((x,j)=>ck(j===ld.obj,x)).join(''),'$Taxonomy ระดับ 4');
+  h+='<tr class="more"><td colspan="3">คำถาม (Lead-in) ที่ 2 และ 3 ใช้แถวชุดเดียวกันซ้ำอีก 2 รอบ</td></tr>';
+  h+='</tbody></table></div>';
+  h+='<h3>แอปจับคู่คำตอบให้อย่างไร</h3><ul class="gtips">'
+    +'<li>ช่อง “คำตอบที่ถูกต้อง” เขียนเลขพร้อมข้อความ เช่น <b>2. Lactobacillus acidophilus</b> หรือเขียนแค่ข้อความ หรือแค่เลข ก็ได้ ตัวเลือกใช้ 1. 2. 3. หรือ ก. ข. ค. หรือเลขอัตโนมัติของ Word ก็ได้</li>'
+    +'<li>ถ้าเลขกับข้อความไม่ตรงกัน แอปยึดข้อความเป็นหลัก แล้วขึ้นคำเตือนให้ตรวจ</li>'
+    +'<li>ถ้าสะกดต่างเล็กน้อย แอปเลือกตัวเลือกที่ใกล้ที่สุดพร้อมคำเตือน ถ้าไม่ตรงกับตัวเลือกใดเลย จะขึ้นสีแดงให้คลิกเลือกเอง</li>'
+    +'<li>เตือนเมื่อ lead-in มีตัวเลือกไม่ครบ 5 หรือ stem มี lead-in ไม่ครบ 3</li>'
+    +'<li>รูปในโจทย์และในคำถามติดไปด้วย ชื่อผู้ออกข้อสอบและวันที่ไม่ถูกส่งออก</li></ul>'
+    +'<h3>$Taxonomy มาจากช่องที่ติ๊ก</h3><p>'+esc(TAX_L1)+' › สาขา › Professional task › Learning objectives เช่น จากตัวอย่างข้างบนจะได้</p><p><code>'+esc(taxOf({subj:['09'],ptask:['2'],obj:['Recall']}).path)+'</code></p>'
+    +'<div class="icwrap"><table class="icard"><tbody><tr><th>สาขาวิชาในบัตร</th><td colspan="2">ระดับ 2 ใน getA</td></tr>'+Object.entries(SUBJ_NAME).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>`<tr><th>${esc(v)}</th><td colspan="2">${esc(Object.keys(TAX).find(b=>b.startsWith(k+' '))||'')}</td></tr>`).join('')+'</tbody></table></div>'
+    +'<ul class="gtips"><li>ต้องติ๊กสาขาวิชา Professional task และ Learning objectives ช่องละ 1 ข้อ ถ้าไม่ติ๊ก ติ๊กเกิน หรือเครื่องหมายเป็นรูปวาดที่แอปอ่านไม่ได้ จะเว้น $Taxonomy ของข้อนั้นไว้ ไม่เดา</li>'
+    +'<li>ใส่เฉพาะชุดที่มีอยู่ในรายการ taxonomy ของ getA ถ้าชุดที่ติ๊กไม่มีในรายการ จะเว้นว่างพร้อมบอกเหตุผล</li>'
+    +'<li>ใช้สัญลักษณ์ ✓ (Insert › Symbol) ในการติ๊ก ไม่ใช้รูปเครื่องหมายถูกที่วาดทับ</li>'
+    +'<li>ไฟล์ .doc รุ่นเก่า ให้เปิดใน Word แล้วเลือก File › Save As › Word Document (.docx) ก่อนอัปโหลด</li></ul>';
+  h+='<div class="cp-act"><button class="btn primary sm" data-act="cardsdl">ดาวน์โหลดไฟล์ตัวอย่าง .docx</button><button class="btn ghost sm" data-act="stry" data-k="CARD">ลองแปลงไฟล์ตัวอย่าง</button></div>';
+  return h;
+}
+function openCardPrev(){$('#cpBody').innerHTML=cardPrevHTML();const d=$('#cardPrev');if(d.showModal)d.showModal();else d.setAttribute('open','')}
+const SCN_HINT={card:'อัปโหลดบัตรข้อสอบ (Item card) ของคณะได้ทันที ไม่ต้องแก้ไฟล์ แอปอ่านโจทย์ คำถาม ตัวเลือก คำตอบที่ถูกต้อง และเหตุผลจากตาราง แล้วแยกเป็นไฟล์ #MCHOICE ไฟล์ละ stem พร้อมรายการ stem ไว้สร้าง scenario ใน getA',plain:TYPES.find(t=>t.k==='SCENARIO').hint};
+function setFmt(f){
+  S.opts.scnFmt=f;
+  document.querySelectorAll('.fmto').forEach(b=>b.setAttribute('aria-checked',b.dataset.f===f));
+  $('#fmtAct').innerHTML=f==='card'?'<button class="btn ghost sm" data-act="cardprev">ดูตัวอย่างบัตรข้อสอบ</button><button class="btn ghost sm" data-act="cardsdl">ดาวน์โหลดไฟล์ตัวอย่าง</button>':'<button class="btn ghost sm" data-act="sdl" data-k="SCENARIO">ดาวน์โหลดไฟล์ตัวอย่าง</button><button class="btn ghost sm" data-act="stry" data-k="SCENARIO">ลองแปลงตัวอย่าง</button>';
+  $('#objWrap').hidden=f!=='card';
+  if(S.type==='SCENARIO')paintHint();
+  refreshOpts();
+  if(S.type==='SCENARIO')reparse();
+}
+function paintHint(){
+  const k=S.type;$('#hint').textContent=k==='SCENARIO'?SCN_HINT[S.opts.scnFmt]:TYPES.find(t=>t.k===k).hint;
+  if(k==='SCENARIO')$('#hint').insertAdjacentHTML('beforeend','<br><button class="btn ghost sm" data-act="guide">ดูขั้นตอนนำเข้า Scenario</button>');
+}
+function refreshOpts(){$('#optMarks').hidden=cardMode()}
+function fmtNote(){
+  const el=$('#fmtNote');let h='';
+  if(S.type==='SCENARIO'){
+    if(S.opts.scnFmt==='card'&&S.mode==='paste')h='รูปแบบบัตรข้อสอบใช้กับการอัปโหลดไฟล์ .docx ข้อความที่วางจะอ่านแบบ Word ทั่วไป';
+    else if(S.mode==='file'&&S.files.length){
+      if(S.opts.scnFmt==='plain'&&hasCards())h='ไฟล์นี้เป็นบัตรข้อสอบ (Item card) ของคณะ<br><button class="btn primary sm" data-act="fmtset" data-f="card">อ่านแบบบัตรข้อสอบ</button>';
+      else if(S.opts.scnFmt==='card'&&!hasCards())h='ไม่พบตารางบัตรข้อสอบในไฟล์ (ต้องมีแถว โจทย์ (Stem) และ คำถาม (Lead-in)) ถ้าเป็น Word ทั่วไปที่ขึ้นต้นด้วย Stem 1:<br><button class="btn primary sm" data-act="fmtset" data-f="plain">อ่านแบบ Word ทั่วไป</button>';
+    }
+  }
+  el.innerHTML=h;el.hidden=!h;
 }
 
 /* ---------- events ---------- */
@@ -1401,17 +1729,23 @@ function init(){
     if(el.dataset.act==='ikw')q.itemKw[el.dataset.i]=el.value;
   });
   $('#sheet').addEventListener('focusout',e=>{const el=e.target;if(el.tagName==='TEXTAREA'){const card=el.closest('.q');const q=card&&S.qs.find(x=>x.id==card.dataset.q);if(q)setTimeout(()=>{if(!card.contains(document.activeElement))renderCard(q)},0)}});
-  renderSamples();setType('MCHOICE');
+  $('#scnFmt').addEventListener('click',e=>{const b=e.target.closest('.fmto');if(b&&b.dataset.f!==S.opts.scnFmt)setFmt(b.dataset.f)});
+  $('#optObj').addEventListener('change',e=>{S.opts.tax=e.target.checked;render()});
+  renderSamples();setFmt(S.opts.scnFmt);setType('MCHOICE');
 }
 function onClick(e){
   const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act;
-  if(act==='trysample')return trySample(S.type==='AUTO'?'MCHOICE':S.type);
+  if(act==='trysample')return trySample(S.type==='AUTO'?'MCHOICE':S.type==='SCENARIO'&&S.opts.scnFmt==='card'?'CARD':S.type);
   if(act==='stry')return trySample(el.dataset.k);
   if(act==='sdl'){sampleDocx(SAMPLES[el.dataset.k]).then(b=>saveBlob(`ตัวอย่าง_${el.dataset.k}.docx`,b));return}
   if(act==='rmfile'){S.files.splice(+el.dataset.i,1);S.files.forEach((f,i)=>{f.lines.forEach(l=>{l.fi=i;l.segs.forEach(s=>{if(s.img)s.img.fi=i});if(l.table)l.table.fi=i})});renderFiles();reparse();return}
   if(act==='only'){S.only=!S.only;render();return}
   if(act==='guide'){const d=$('#scnGuide');if(d.showModal)d.showModal();else d.setAttribute('open','');return}
   if(act==='gclose'){$('#scnGuide').close();return}
+  if(act==='cardprev'){openCardPrev();return}
+  if(act==='cpclose'){$('#cardPrev').close();return}
+  if(act==='cardsdl'){cardSampleDocx().then(b=>saveBlob('ตัวอย่าง_บัตรข้อสอบ_Scenario.docx',b));return}
+  if(act==='fmtset'){setFmt(el.dataset.f);return}
   const sb=el.closest('.stem-block');
   if(sb){const st=S.stems.find(x=>x.id==sb.dataset.s);if(!st)return;
     if(act==='stcopy'){copyText(stemPlain(st)).then(ok=>toast(!ok?'คัดลอกไม่ได้ ใช้ไฟล์ 00_รายการ_Stem แทน':stemHasImg(st)?`คัดลอก Stem ${pad3(st.idx)} แล้ว รูปและตารางให้ก๊อปจากไฟล์รายการ Stem`:`คัดลอก Stem ${pad3(st.idx)} แล้ว`));return}
