@@ -310,7 +310,8 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
 .taxh{font-size:13.5px;color:var(--ink-2);line-height:1.55}
 .taxh b{color:var(--ink);font-weight:600}
 .taxh .ok{color:var(--ink)}
-.taxh .hint{color:var(--ink-3)}
+.taxh .tnote{color:var(--ink-3)}
+.taxh .warn{color:var(--red)}
 .taxh .grow{display:none}
 .taxh .lnk{float:right;margin-left:12px}
 .taxbox .pre{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px}
@@ -837,7 +838,7 @@ function taxOf(c){
   if(why){
     const pre=[];
     for(const sc of c.subj||[]){const b=Object.keys(TAX).find(k=>k.startsWith(sc+' '));if(!b)continue;const a=[TAX_L1,b];
-      if(c.ptask&&c.ptask.length===1){const l3=Object.keys(TAX[b]).find(k=>k.startsWith(c.ptask[0]+'.'));if(l3){a.push(l3);if(c.obj&&c.obj.length===1){const l4=TAX[b][l3].find(k=>k.startsWith(OBJ_NUM[c.obj[0]]+'.'));if(l4)a.push(l4)}}}
+      if(c.ptask&&c.ptask.length===1){const l3=taxOpts(a,2).find(k=>k.startsWith(c.ptask[0]+'.'));if(l3){a.push(l3);if(c.obj&&c.obj.length===1){const l4=TAX[b][l3].find(k=>k.startsWith(OBJ_NUM[c.obj[0]]+'.'));if(l4)a.push(l4)}}}
       pre.push(a)}
     return{why,pre};
   }
@@ -852,21 +853,25 @@ function taxOf(c){
 const TAX_L1S=["CDA-P1 ภาควิทยาศาสตร์การแพทย์และทันตแพทย์พื้นฐาน",TAX_L1,"CDA-P3 กฎหมายที่เกี่ยวข้องกับวิชาชีพทันตกรรม"];
 const taxCur=q=>q.taxSel||(q.card&&q.card.tax.path?q.card.tax.path.split(' > '):['','','','']);
 function taxPath(q){if(!q.card)return'';const a=taxCur(q),o=[];for(const x of a){if(!x)break;o.push(x)}return o.join(' > ')}
+const L3_STD=["1. Health promotion & Prevention","2. Mechanism of diseases","3. Data gathering & Diagnosis","4. Patient management & treatment","5. Procedures"];
+const L4_ALL=["1. Recall/Comprehension","2. Application","3. Problem solving"];
 function taxOpts(a,l){
   if(l===0)return TAX_L1S;
   if(l===1)return a[0]===TAX_L1?Object.keys(TAX):[];
   if(l===2)return a[1]&&TAX[a[1]]?Object.keys(TAX[a[1]]):[];
   return a[1]&&a[2]&&TAX[a[1]]&&TAX[a[1]][a[2]]?TAX[a[1]][a[2]]:[];
 }
+const taxKnown=(a,l)=>l<2||(l===2?!!(TAX[a[1]]&&TAX[a[1]][a[2]]):!!(TAX[a[1]]&&TAX[a[1]][a[2]]&&TAX[a[1]][a[2]].includes(a[3])));
 function taxPickHTML(q){
   const a=taxCur(q),L=['ระดับ 1 ภาค','ระดับ 2 สาขา','ระดับ 3 Professional task','ระดับ 4 Learning objectives'];
   const sel=[0,1,2,3].map(l=>{const o=taxOpts(a,l),dis=l>0&&(!a[l-1]||!o.length);
-    return`<label><span>${L[l]}</span><select data-act="tax" data-l="${l}" aria-label="Taxonomy ${L[l]}"${dis?' disabled':''}><option value="">${dis&&a[l-1]&&!o.length?'ยังไม่มีใน getA':'ไม่เลือก'}</option>${o.map(v=>`<option${v===a[l]?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`}).join('');
+    return`<label><span>${L[l]}</span><select data-act="tax" data-l="${l}" aria-label="Taxonomy ${L[l]}" title="${esc(a[l]||'')}"${dis?' disabled':''}><option value="">${dis&&a[l-1]&&!o.length?'ยังไม่มีใน getA':'ไม่เลือก'}</option>${o.map(v=>{const t=a.slice();t[l]=v;const ok=taxKnown(t,l);return`<option value="${esc(v)}"${v===a[l]?' selected':''}>${esc(v)}</option>`}).join('')}</select></label>`}).join('');
   const p=taxPath(q),auto=!q.taxSel&&q.card.tax.path;
+  const unk=[2,3].some(l=>a[l]&&!taxKnown(a,l));
   let st,preH='';
   if(auto)st='<span class="ok">อ่านจากช่องที่ติ๊กในบัตร</span>';
-  else if(q.taxSel){const k=p?p.split(' > ').length:0;st=!p?'<span>ไม่ใส่ $Taxonomy</span>':(a[0]===TAX_L1&&k<4)?`<span class="ok">เลือกเอง</span> <span class="hint">ใส่ไว้ ${k} ระดับ ไฟล์จะส่งเท่าที่เลือก</span>`:'<span class="ok">เลือกเอง</span>'}
-  else{st=`<span>เว้นว่าง เพราะ${esc(q.card.tax.why)}</span> <span class="hint">เลือกเองได้ หรือปล่อยว่างก็ดาวน์โหลดได้</span>`;
+  else if(q.taxSel){const k=p?p.split(' > ').length:0;st=!p?'<span>ไม่ใส่ $Taxonomy</span>':(a[0]===TAX_L1&&k<4)?`<span class="ok">เลือกเอง</span> <span class="tnote">ใส่ไว้ ${k} ระดับ ไฟล์จะส่งเท่าที่เลือก</span>`:'<span class="ok">เลือกเอง</span>'}
+  else{st=`<span>เว้นว่าง เพราะ${esc(q.card.tax.why)}</span> <span class="tnote">เลือกเองได้ หรือปล่อยว่างก็ดาวน์โหลดได้</span>`;
     const pre=q.card.tax.pre||[];if(pre.length)preH=`<div class="pre">${pre.map((a,k)=>`<button class="lnk" data-act="taxpre" data-k="${k}">เริ่มจากที่อ่านได้: ${esc(a.slice(1).map(x=>x.split(' (')[0]).join(' › '))}</button>`).join('')}</div>`}
   const sib=S.qs.filter(x=>x!==q&&x.stem===q.stem&&x.card&&!taxPath(x)).length;
   return`<div class="taxbox${p?'':' unset'}"><div class="taxh"><b>Taxonomy</b> ${st}<span class="grow"></span>${q.taxSel?'<button class="lnk" data-act="taxreset">คืนค่าจากบัตร</button>':''}${p&&sib?`<button class="lnk" data-act="taxcopy">ใช้กับข้อที่ว่างใน stem นี้ (${sib})</button>`:''}</div>${preH}<div class="taxsel">${sel}</div></div>`;
@@ -1711,7 +1716,7 @@ function cardPrevHTML(){
     +'<h3>$Taxonomy มาจากช่องที่ติ๊ก</h3><p>'+esc(TAX_L1)+' › สาขา › Professional task › Learning objectives เช่น จากตัวอย่างข้างบนจะได้</p><p><code>'+esc(taxOf({subj:['09'],ptask:['2'],obj:['Recall']}).path)+'</code></p>'
     +'<div class="icwrap"><table class="icard"><tbody><tr><th>สาขาวิชาในบัตร</th><td colspan="2">ระดับ 2 ใน getA</td></tr>'+Object.entries(SUBJ_NAME).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>`<tr><th>${esc(v)}</th><td colspan="2">${esc(Object.keys(TAX).find(b=>b.startsWith(k+' '))||'')}</td></tr>`).join('')+'</tbody></table></div>'
     +'<ul class="gtips"><li>ต้องติ๊กสาขาวิชา Professional task และ Learning objectives ช่องละ 1 ข้อ ถ้าไม่ติ๊ก ติ๊กเกิน หรือเครื่องหมายเป็นรูปวาดที่แอปอ่านไม่ได้ จะเว้น $Taxonomy ของข้อนั้นไว้ ไม่เดา แล้วเลือกเองทีละระดับได้ในหน้าตรวจ หรือปล่อยว่างก็ดาวน์โหลดได้</li>'
-    +'<li>ใส่เฉพาะชุดที่มีอยู่ในรายการ taxonomy ของ getA ถ้าชุดที่ติ๊กไม่มีในรายการ จะเว้นว่างพร้อมบอกเหตุผล</li>'
+    +'<li>ใส่เฉพาะชุดที่มีอยู่ในรายการ taxonomy ของ getA ถ้าชุดที่ติ๊กไม่มีในรายการ จะเว้นว่างพร้อมบอกเหตุผล ตอนเลือกเองก็มีให้เลือกเฉพาะชุดในรายการ</li>'
     +'<li>ใช้สัญลักษณ์ ✓ (Insert › Symbol) ในการติ๊ก ไม่ใช้รูปเครื่องหมายถูกที่วาดทับ</li>'
     +'<li>ไฟล์ .doc รุ่นเก่า ให้เปิดใน Word แล้วเลือก File › Save As › Word Document (.docx) ก่อนอัปโหลด</li></ul>';
   h+='<div class="cp-act"><button class="btn primary sm" data-act="cardsdl">ดาวน์โหลดไฟล์ตัวอย่าง .docx</button><button class="btn ghost sm" data-act="stry" data-k="CARD">ลองแปลงไฟล์ตัวอย่าง</button></div>';
