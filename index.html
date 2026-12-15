@@ -305,8 +305,21 @@ dialog.guide-d::backdrop{background:rgba(14,19,34,.55)}
 .obj.none{background:var(--sunk);color:var(--ink-3);font-weight:400}
 .cardans{margin:10px 0 0;font-size:13.5px;color:var(--ink-2)}
 .cardans span{font-weight:500;color:var(--ink)}
-.cardans.tax{margin-top:4px}
-.cardans.tax.none{color:var(--ink-3)}
+.taxbox{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.taxbox.unset{border-style:dashed}
+.taxh{font-size:13.5px;color:var(--ink-2);line-height:1.55}
+.taxh b{color:var(--ink);font-weight:600}
+.taxh .ok{color:var(--ink)}
+.taxh .hint{color:var(--ink-3)}
+.taxh .grow{display:none}
+.taxh .lnk{float:right;margin-left:12px}
+.taxbox .pre{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:6px}
+.lnk{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.taxsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px}
+.taxsel label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink-3);min-width:0}
+.taxsel select{width:100%;min-width:0;font-size:13px;padding:5px 8px;text-overflow:ellipsis}
+.taxsel select:disabled{opacity:.55}
+@media (max-width:700px){.taxsel{grid-template-columns:1fr}}
 /* item card preview */
 dialog.cardprev{max-width:780px}
 .icwrap{overflow-x:auto;margin:14px 0 6px}
@@ -370,7 +383,7 @@ dialog.cardprev{max-width:780px}
           <button class="fmto" role="radio" aria-checked="false" data-f="plain"><svg width="34" height="26" viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1" width="32" height="24" rx="2.5"/><path d="M6 7h14M6 12h22M9 16h12M9 20h10"/></svg><b>Word ทั่วไป</b><small>ขึ้นต้น stem ด้วย Stem 1: แล้วตามด้วยข้อ 1. 2. 3. และตัวเลือก ทำเฉลยด้วยตัวหนาหรือสี</small></button>
         </div>
         <div class="fmta" id="fmtAct"></div>
-        <label class="chk" id="objWrap"><input type="checkbox" id="optObj" checked><span>ใส่ $Taxonomy จาก สาขาวิชา › Professional task › Learning objectives ที่ติ๊กไว้ ข้อที่ติ๊กไม่ครบจะเว้นว่าง</span></label>
+        <label class="chk" id="objWrap"><input type="checkbox" id="optObj" checked><span>ใส่ $Taxonomy จาก สาขาวิชา › Professional task › Learning objectives ที่ติ๊กไว้ ข้อที่อ่านไม่ชัดจะเว้นว่างให้เลือกเองหรือปล่อยว่าง</span></label>
         <div class="fnote" id="fmtNote" hidden></div>
       </div>
       <p class="hint" id="hint"></p>
@@ -649,16 +662,25 @@ function imageSeg(el,ctx){
   if(/<c:chart\b/.test(ser)||/chart/.test(Object.values(map).join(''))){ctx.warn.add('chart');return null}
   return{img:{xml:cleanXml(ser),rids:map,fi:ctx.fi,path:Object.values(map)[0]}};
 }
+const GL_TICK=new Set([0xFC,0xFE,0x50,0x52,0x54]),GL_X=new Set([0xFB,0xFD,0x4F,0x51]),GL_BOX=new Set([0x71,0x6F,0xA8,0xA3,0xA1,0x72,0x2A,0xA2,0x99]);
+function symGlyph(font,code){
+  const f=(font||'').toLowerCase();if(code>=0xF000)code-=0xF000;
+  if(f.includes('wingdings')){if(GL_TICK.has(code))return'✓';if(GL_X.has(code))return'✗';if(GL_BOX.has(code))return'❑';return''}
+  if(/^symbol/.test(f)&&code===0xD6)return'✓';
+  return null;
+}
 function runContent(r,props,segs,ctx){
   const push=t=>segs.push(mkSeg(t,props));
   for(const c of kids(r)){
     switch(c.localName){
-      case 't':push(c.textContent);break;
+      case 't':{const tx=c.textContent;if(props.font&&/wingdings|^symbol/i.test(props.font)){push([...tx].map(ch=>{const g=symGlyph(props.font,ch.codePointAt(0));return g==null?ch:g}).join(''))}else push(tx);break}
+      case 'fldChar':{const ff=kid(c,'ffData'),cb=ff&&kid(ff,'checkBox');if(cb){const ck=kid(cb,'checked'),df=kid(cb,'default');const v=e=>{const x=wv(e,'val');return x==null||!/^(0|false|off)$/i.test(x)};push((ck?v(ck):df&&wv(df,'val')==='1')?'✓':'❑')}break}
       case 'tab':case 'ptab':push('\t');break;
       case 'br':case 'cr':push('\n');break;
       case 'noBreakHyphen':push('-');break;
       case 'sym':{const ch=(wv(c,'char')||'').toUpperCase();const f=(wv(c,'font')||'').toLowerCase();
-        if(f.includes('wingdings')){if(['F0FC','F0FE','F050','F052','F054'].includes(ch))push('✓');else if(ch==='F0FB'||ch==='F0FD')push('✗');else if(['F071','F06F','F0A8','F0A3','F0A1','F072'].includes(ch))push('❑')}
+        const g=ch?symGlyph(f,parseInt(ch,16)):null;
+        if(g!=null){if(g)push(g)}
         else if(ch){const code=parseInt(ch,16);if(code&&code<0xF000)push(String.fromCharCode(code))}
         break}
       case 'drawing':case 'pict':{const s=imageSeg(c,ctx);if(s)segs.push(s);break}
@@ -809,16 +831,45 @@ const PT_RE=[[/health\s*promotion/i,'1'],[/mechanism/i,'2'],[/data\s*gathering/i
 const PT_NAME={'1':'Health promotion','2':'Mechanism of diseases','3':'Data gathering & diagnosis','4':'Pt. Management','5':'Procedures'};
 const OBJ_NUM={'Recall':'1','Application':'2','Problem solving':'3'};
 function taxOf(c){
-  const n=(a,what)=>!a||!a.length?`${what} ไม่ได้ติ๊ก`:a.length>1?`${what} ติ๊กไว้ ${a.length} ช่อง`:null;
-  const why=n(c.subj,'สาขาวิชา')||n(c.ptask,'Professional task')||n(c.obj,'Learning objectives');
-  if(why)return{why};
+  const dr=c.drawn||[];
+  const n=(a,what)=>!a||!a.length?(dr.length?`${what} ไม่พบ ✓ ที่เป็นตัวอักษร (ในบัตรติ๊กด้วยกล่องข้อความหรือรูปที่วางทับช่อง แอปบอกไม่ได้ว่าทับช่องไหน)`:`${what} ไม่ได้ติ๊ก`):a.length>1?`${what} ติ๊กไว้ ${a.length} ช่อง (${a.map(x=>SUBJ_NAME[x]||PT_NAME[x]||x).join(', ')})`:null;
+  const why=(c.noSubj?'บัตรนี้ไม่มีช่องสาขาวิชา (เช่น บัตรแบบ Pre-clinic)':null)||n(c.subj,'สาขาวิชา')||n(c.ptask,'Professional task')||n(c.obj,'Learning objectives');
+  if(why){
+    const pre=[];
+    for(const sc of c.subj||[]){const b=Object.keys(TAX).find(k=>k.startsWith(sc+' '));if(!b)continue;const a=[TAX_L1,b];
+      if(c.ptask&&c.ptask.length===1){const l3=Object.keys(TAX[b]).find(k=>k.startsWith(c.ptask[0]+'.'));if(l3){a.push(l3);if(c.obj&&c.obj.length===1){const l4=TAX[b][l3].find(k=>k.startsWith(OBJ_NUM[c.obj[0]]+'.'));if(l4)a.push(l4)}}}
+      pre.push(a)}
+    return{why,pre};
+  }
   const b=Object.keys(TAX).find(k=>k.startsWith(c.subj[0]+' '));
   if(!b)return{why:`สาขา ${SUBJ_NAME[c.subj[0]]} ยังไม่มีใน taxonomy ของ getA`};
   const l3=Object.keys(TAX[b]).find(k=>k.startsWith(c.ptask[0]+'.'));
-  if(!l3)return{why:`${b} ไม่มี “${PT_NAME[c.ptask[0]]}” ใน taxonomy ของ getA`};
+  if(!l3)return{why:`${b} ไม่มี “${PT_NAME[c.ptask[0]]}” ใน taxonomy ของ getA`,pre:[[TAX_L1,b]]};
   const l4=TAX[b][l3].find(k=>k.startsWith(OBJ_NUM[c.obj[0]]+'.'));
-  if(!l4)return{why:`taxonomy ของ getA ไม่มีชุด ${b.slice(0,2)} › ${PT_NAME[c.ptask[0]]} › ${c.obj[0]}`};
+  if(!l4)return{why:`ติ๊ก ${SUBJ_NAME[c.subj[0]]} › ${PT_NAME[c.ptask[0]]} › ${c.obj[0]} แต่ taxonomy ของ getA ไม่มีชุดนี้`,pre:[[TAX_L1,b,l3]]};
   return{path:[TAX_L1,b,l3,l4].join(' > ')};
+}
+const TAX_L1S=["CDA-P1 ภาควิทยาศาสตร์การแพทย์และทันตแพทย์พื้นฐาน",TAX_L1,"CDA-P3 กฎหมายที่เกี่ยวข้องกับวิชาชีพทันตกรรม"];
+const taxCur=q=>q.taxSel||(q.card&&q.card.tax.path?q.card.tax.path.split(' > '):['','','','']);
+function taxPath(q){if(!q.card)return'';const a=taxCur(q),o=[];for(const x of a){if(!x)break;o.push(x)}return o.join(' > ')}
+function taxOpts(a,l){
+  if(l===0)return TAX_L1S;
+  if(l===1)return a[0]===TAX_L1?Object.keys(TAX):[];
+  if(l===2)return a[1]&&TAX[a[1]]?Object.keys(TAX[a[1]]):[];
+  return a[1]&&a[2]&&TAX[a[1]]&&TAX[a[1]][a[2]]?TAX[a[1]][a[2]]:[];
+}
+function taxPickHTML(q){
+  const a=taxCur(q),L=['ระดับ 1 ภาค','ระดับ 2 สาขา','ระดับ 3 Professional task','ระดับ 4 Learning objectives'];
+  const sel=[0,1,2,3].map(l=>{const o=taxOpts(a,l),dis=l>0&&(!a[l-1]||!o.length);
+    return`<label><span>${L[l]}</span><select data-act="tax" data-l="${l}" aria-label="Taxonomy ${L[l]}"${dis?' disabled':''}><option value="">${dis&&a[l-1]&&!o.length?'ยังไม่มีใน getA':'ไม่เลือก'}</option>${o.map(v=>`<option${v===a[l]?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`}).join('');
+  const p=taxPath(q),auto=!q.taxSel&&q.card.tax.path;
+  let st,preH='';
+  if(auto)st='<span class="ok">อ่านจากช่องที่ติ๊กในบัตร</span>';
+  else if(q.taxSel){const k=p?p.split(' > ').length:0;st=!p?'<span>ไม่ใส่ $Taxonomy</span>':(a[0]===TAX_L1&&k<4)?`<span class="ok">เลือกเอง</span> <span class="hint">ใส่ไว้ ${k} ระดับ ไฟล์จะส่งเท่าที่เลือก</span>`:'<span class="ok">เลือกเอง</span>'}
+  else{st=`<span>เว้นว่าง เพราะ${esc(q.card.tax.why)}</span> <span class="hint">เลือกเองได้ หรือปล่อยว่างก็ดาวน์โหลดได้</span>`;
+    const pre=q.card.tax.pre||[];if(pre.length)preH=`<div class="pre">${pre.map((a,k)=>`<button class="lnk" data-act="taxpre" data-k="${k}">เริ่มจากที่อ่านได้: ${esc(a.slice(1).map(x=>x.split(' (')[0]).join(' › '))}</button>`).join('')}</div>`}
+  const sib=S.qs.filter(x=>x!==q&&x.stem===q.stem&&x.card&&!taxPath(x)).length;
+  return`<div class="taxbox${p?'':' unset'}"><div class="taxh"><b>Taxonomy</b> ${st}<span class="grow"></span>${q.taxSel?'<button class="lnk" data-act="taxreset">คืนค่าจากบัตร</button>':''}${p&&sib?`<button class="lnk" data-act="taxcopy">ใช้กับข้อที่ว่างใน stem นี้ (${sib})</button>`:''}</div>${preH}<div class="taxsel">${sel}</div></div>`;
 }
 const OBJ=[[/recall/i,'Recall'],[/applica/i,'Application'],[/problem\s*solv|problem/i,'Problem solving']];
 const OBJ_TAG={'Recall':'Recall','Application':'Application','Problem solving':'ProblemSolving'};
@@ -855,12 +906,14 @@ function parseCards(body,ctx){
       const val=cellLines(tcs[tcs.length-1],ctx);
       const plain=ls=>ls.filter(l=>!l.table).map(l=>segText(l.segs.filter(x=>!x.auto))).join('\n').trim();
       if(kd==='stem'){card.stem=val;return}
-      if(kd==='lead'){cur={q:val,opts:[],ans:'',why:'',obj:[],subj:[],ptask:[]};card.leads.push(cur);return}
+      if(kd==='lead'){cur={q:val,opts:[],ans:'',why:'',obj:[],subj:[],ptask:[],drawn:[]};card.leads.push(cur);return}
       if(!cur)return;
       if(kd==='opt')cur.opts=val;
       else if(kd==='ans')cur.ans=plain(val).replace(/\n+/g,' ');
       else if(kd==='why')cur.why=plain(val).replace(/\n+/g,' ');
-      else if(kd==='obj')cur.obj=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),OBJ);
+      if(kd==='subj')cur.hasSubj=true;
+      if(['obj','subj','ptask'].includes(kd)&&tcs.some(tc=>tc.getElementsByTagNameNS(W_NS,'drawing').length||tc.getElementsByTagNameNS(W_NS,'pict').length))cur.drawn.push(kd);
+      if(kd==='obj')cur.obj=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),OBJ);
       else if(kd==='subj')cur.subj=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),SUBJ_RE,/สาขาวิชา/);
       else if(kd==='ptask')cur.ptask=readChecks(tcs.map(tc=>plain(cellLines(tc,ctx))).join('\n'),PT_RE,/task/i);
     });
@@ -930,7 +983,7 @@ function buildCards(files){
       setStem(q,segs);
       q.choices=cardChoices(ld.opts,q);
       const r=resolveCardAns(q,ld.ans);
-      q.card={raw:ld.ans,i:r.i,notes:r.notes,obj:ld.obj,subj:ld.subj,ptask:ld.ptask};q.card.tax=taxOf(q.card);
+      q.card={raw:ld.ans,i:r.i,notes:r.notes,obj:ld.obj,subj:ld.subj,ptask:ld.ptask,drawn:ld.drawn||[],noSubj:!ld.hasSubj};q.card.tax=taxOf(q.card);
       stem.n++;qs.push(q);
     });
   }));
@@ -1193,7 +1246,7 @@ function issues(q,t){
 function buildEntries(type,qs,extraTag){
   const E=[],score=S.opts.score.trim(),tag=[S.opts.tag.trim(),extraTag].filter(Boolean).join('::');
   const stem=q=>({m:'$Q',segs:q.segs,extras:q.extras,keepB:true,gap:true});
-  const tail=(q,withScore)=>{if(withScore&&score)E.push({m:'$Score',text:score});if(q.expl.length)E.push({m:'$Additional',text:q.expl.join(' ')});if(S.opts.tax&&q.card&&q.card.tax.path)E.push({m:'$Taxonomy',text:q.card.tax.path});if(tag)E.push({m:'$Tag',text:tag})};
+  const tail=(q,withScore)=>{if(withScore&&score)E.push({m:'$Score',text:score});if(q.expl.length)E.push({m:'$Additional',text:q.expl.join(' ')});if(S.opts.tax&&q.card&&taxPath(q))E.push({m:'$Taxonomy',text:taxPath(q)});if(tag)E.push({m:'$Tag',text:tag})};
   if(type==='TF'){
     const heading=S.opts.tfHeading.trim()||'ข้อความต่อไปนี้ถูกหรือผิด';
     const pushTF=(st,k)=>{E.push({m:'$'+(k+1),segs:st.segs,extras:st.extras,keepB:true});if(st.val!=null)E.push({m:'$Answer'+(k+1),text:st.val?'true':'false'});if(score)E.push({m:'$Score'+(k+1),text:score})};
@@ -1356,7 +1409,7 @@ function readme(){
   return['ชุดไฟล์ Scenario สำหรับนำเข้า getA',`ไฟล์ต้นฉบับ: ${baseName()}   ${S.stems.length} stem`,'',
   'ในชุดนี้มี','- 00_รายการ_Stem.docx  ข้อความ stem ทุกข้อ (รวมรูปและตาราง) ไว้ก๊อปไปวางตอนสร้าง Scenario','- โฟลเดอร์ ไฟล์นำเข้า  ไฟล์ #MCHOICE ไฟล์ละ 1 stem ตั้งชื่อ S001, S002 ... ตามลำดับ','',
   'ทำใน getA ทีละ stem','1. สร้าง Scenario ใหม่ ตั้งชื่อ เช่น Stem 001 แล้ววางข้อความ stem จากไฟล์รายการ Stem','2. ใช้คำสั่ง Import to scenario เลือก Scenario ที่เพิ่งสร้าง แล้วเลือกไฟล์ S001_....docx','3. ติ๊กช่องในไฟล์รายการ Stem หรือในแอป แล้วทำ stem ถัดไป','',
-  'ทุกข้อมีแท็ก Stem001, Stem002 ... ติดไปแล้ว ใช้ค้นหาหรือตรวจย้อนได้',...(cardMode()&&S.opts.tax?['$Taxonomy มาจาก สาขาวิชา › Professional task › Learning objectives ที่ติ๊กในบัตร ข้อที่ติ๊กไม่ครบหรือไม่ชัดจะเว้นว่าง ใส่เองในระบบภายหลัง']:[]),'ทุก 10 stem แนะนำให้เปิดดูใน getA ว่าข้อย่อยเข้าถูก Scenario'].join('\r\n');
+  'ทุกข้อมีแท็ก Stem001, Stem002 ... ติดไปแล้ว ใช้ค้นหาหรือตรวจย้อนได้',...(cardMode()&&S.opts.tax?['$Taxonomy มาจากช่องที่ติ๊กในบัตร หรือที่เลือกเองบนหน้าเว็บ ข้อที่ไม่ได้เลือกจะไม่มี $Taxonomy ใส่เองในระบบภายหลังได้']:[]),'ทุก 10 stem แนะนำให้เปิดดูใน getA ว่าข้อย่อยเข้าถูก Scenario'].join('\r\n');
 }
 async function doExportScenario(){
   const btn=$('#dl');btn.disabled=true;$('#dlLabel').textContent='กำลังสร้างไฟล์…';
@@ -1431,7 +1484,7 @@ function cardHTML(q,n){
   h+=`<div class="stem${tfStmt?' statement':''}">${segsHTML(q.segs)}${extrasHTML(q.extras,true)}</div>`;
   h+=bodyHTML(q,t);
   if(q.card){h+=`<p class="cardans"><span>คำตอบที่ถูกต้องในบัตร</span> ${esc(q.card.raw||'(ว่าง)')}</p>`;
-    if(S.opts.tax)h+=q.card.tax.path?`<p class="cardans tax"><span>Taxonomy</span> ${esc(q.card.tax.path.split(' > ').slice(1).join(' › '))}</p>`:`<p class="cardans tax none"><span>Taxonomy</span> เว้นว่าง เพราะ${esc(q.card.tax.why)}</p>`}
+    if(S.opts.tax)h+=taxPickHTML(q)}
   if(q.expl.length)h+=`<p class="expl"><span>${q.card?'เหตุผล':'คำอธิบาย'}</span> ${esc(q.expl.join(' '))}</p>`;
   if(I.length)h+=`<ul class="issues">${I.map(x=>`<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul>`;
   return h+'</article>';
@@ -1480,8 +1533,8 @@ function renderCard(q){
 function objPill(){
   const C=S.qs.filter(q=>q.card);if(!C.length)return'';
   const n=k=>C.filter(q=>q.card.obj.includes(k)).length,none=C.filter(q=>!q.card.obj.length).length;
-  const tx=C.filter(q=>q.card.tax.path).length;
-  return`<span class="pill" title="นับจากเครื่องหมาย ✓ ใน Learning objectives">Recall ${n('Recall')} · Application ${n('Application')} · Problem solving ${n('Problem solving')}${none?` · ไม่ระบุ ${none}`:''}</span>${S.opts.tax?`<span class="pill" title="ข้อที่ติ๊กสาขาวิชา Professional task และ Learning objectives ครบ">Taxonomy ${tx}/${C.length}</span>`:''}`;
+  const tx=C.filter(q=>taxPath(q)).length;
+  return`<span class="pill" title="นับจากเครื่องหมาย ✓ ใน Learning objectives">Recall ${n('Recall')} · Application ${n('Application')} · Problem solving ${n('Problem solving')}${none?` · ไม่ระบุ ${none}`:''}</span>${S.opts.tax?`<span class="pill" title="ข้อที่มี $Taxonomy (อ่านจากบัตรหรือเลือกเอง)">Taxonomy ${tx}/${C.length}</span>`:''}`;
 }
 function renderBar(){
   if(S.type==='SCENARIO'){
@@ -1657,7 +1710,7 @@ function cardPrevHTML(){
     +'<li>รูปในโจทย์และในคำถามติดไปด้วย ชื่อผู้ออกข้อสอบและวันที่ไม่ถูกส่งออก</li></ul>'
     +'<h3>$Taxonomy มาจากช่องที่ติ๊ก</h3><p>'+esc(TAX_L1)+' › สาขา › Professional task › Learning objectives เช่น จากตัวอย่างข้างบนจะได้</p><p><code>'+esc(taxOf({subj:['09'],ptask:['2'],obj:['Recall']}).path)+'</code></p>'
     +'<div class="icwrap"><table class="icard"><tbody><tr><th>สาขาวิชาในบัตร</th><td colspan="2">ระดับ 2 ใน getA</td></tr>'+Object.entries(SUBJ_NAME).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>`<tr><th>${esc(v)}</th><td colspan="2">${esc(Object.keys(TAX).find(b=>b.startsWith(k+' '))||'')}</td></tr>`).join('')+'</tbody></table></div>'
-    +'<ul class="gtips"><li>ต้องติ๊กสาขาวิชา Professional task และ Learning objectives ช่องละ 1 ข้อ ถ้าไม่ติ๊ก ติ๊กเกิน หรือเครื่องหมายเป็นรูปวาดที่แอปอ่านไม่ได้ จะเว้น $Taxonomy ของข้อนั้นไว้ ไม่เดา</li>'
+    +'<ul class="gtips"><li>ต้องติ๊กสาขาวิชา Professional task และ Learning objectives ช่องละ 1 ข้อ ถ้าไม่ติ๊ก ติ๊กเกิน หรือเครื่องหมายเป็นรูปวาดที่แอปอ่านไม่ได้ จะเว้น $Taxonomy ของข้อนั้นไว้ ไม่เดา แล้วเลือกเองทีละระดับได้ในหน้าตรวจ หรือปล่อยว่างก็ดาวน์โหลดได้</li>'
     +'<li>ใส่เฉพาะชุดที่มีอยู่ในรายการ taxonomy ของ getA ถ้าชุดที่ติ๊กไม่มีในรายการ จะเว้นว่างพร้อมบอกเหตุผล</li>'
     +'<li>ใช้สัญลักษณ์ ✓ (Insert › Symbol) ในการติ๊ก ไม่ใช้รูปเครื่องหมายถูกที่วาดทับ</li>'
     +'<li>ไฟล์ .doc รุ่นเก่า ให้เปิดใน Word แล้วเลือก File › Save As › Word Document (.docx) ก่อนอัปโหลด</li></ul>';
@@ -1722,6 +1775,9 @@ function init(){
     const el=e.target,card=el.closest('.q');if(!card)return;const q=S.qs.find(x=>x.id==card.dataset.q);
     if(el.dataset.act==='qtype'){q.typeOv=el.value;renderCard(q);renderBar()}
     if(el.dataset.act==='etype'){q.essayType=el.value||null;renderCard(q)}
+    if(el.dataset.act==='tax'){const l=+el.dataset.l,a=taxCur(q).slice();a[l]=el.value;for(let k=l+1;k<4;k++)a[k]='';
+      if(l<3){const o=taxOpts(a,l+1);if(o.length===1&&l+1<3)a[l+1]=o[0]}
+      q.taxSel=a;renderCard(q);renderBar();document.querySelector(`#q${q.id} select[data-act="tax"][data-l="${Math.min(l+1,3)}"]`)?.focus()}
   });
   $('#sheet').addEventListener('input',e=>{
     const el=e.target,card=el.closest('.q');if(!card)return;const q=S.qs.find(x=>x.id==card.dataset.q);
@@ -1754,6 +1810,9 @@ function onClick(e){
   }
   const card=el.closest('.q');if(!card)return;const q=S.qs.find(x=>x.id==card.dataset.q);if(!q)return;const t=eType(q);
   if(act==='del'){S.qs.splice(S.qs.indexOf(q),1);render();toast('ลบข้อแล้ว');return}
+  if(act==='taxpre'){const a=(q.card.tax.pre||[])[+el.dataset.k];if(a){q.taxSel=[0,1,2,3].map(k=>a[k]||'');renderCard(q);renderBar();document.querySelector(`#q${q.id} select[data-act="tax"][data-l="${Math.min(a.length,3)}"]`)?.focus()}return}
+  if(act==='taxreset'){q.taxSel=null;renderCard(q);renderBar();return}
+  if(act==='taxcopy'){const a=taxCur(q).slice(),T=S.qs.filter(x=>x!==q&&x.stem===q.stem&&x.card&&!taxPath(x));T.forEach(x=>{x.taxSel=a.slice()});T.forEach(renderCard);renderCard(q);renderBar();toast(`ใส่ Taxonomy ให้อีก ${T.length} ข้อใน stem นี้`);return}
   if(act==='pick'){
     const i=+el.dataset.i,s=new Set(sel(q));
     if(t==='MCHECK'){s.has(i)?s.delete(i):s.add(i);q.sel=s}else q.sel=new Set([i]);
