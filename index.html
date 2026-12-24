@@ -488,7 +488,7 @@ dialog.cardprev{max-width:780px}
     <div class="gflow" aria-hidden="true"><span>Word ไฟล์เดียว</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-5-5 5 5-5 5"/></svg><span>แอปนี้</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-5-5 5 5-5 5"/></svg><span>.zip ไฟล์ละ stem</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-5-5 5 5-5 5"/></svg><span>getA ทีละ scenario</span></div>
     <h3>เตรียมในแอปนี้ (ทำครั้งเดียว)</h3>
     <ol class="gsteps">
-      <li><div><b>เตรียมไฟล์</b><p>ใช้<b>บัตรข้อสอบ (Item card) ของคณะ</b>ได้เลยโดยไม่ต้องแก้ แอปอ่านโจทย์ คำถาม ตัวเลือก คำตอบที่ถูกต้อง และเหตุผลจากตาราง ถ้าเป็นไฟล์ .doc ให้ Save As เป็น .docx ก่อน หรือใช้ Word ทั่วไปที่ขึ้นต้นแต่ละ stem ด้วย <code>Stem 1:</code> แล้วตามด้วย lead-in ข้อ 1. 2. 3. ที่ทำเฉลยด้วยตัวหนาหรือสี</p></div></li>
+      <li><div><b>เตรียมไฟล์</b><p>ใช้<b>บัตรข้อสอบ (Item card) ของคณะ</b>ได้เลยโดยไม่ต้องแก้ แอปอ่านโจทย์ คำถาม ตัวเลือก คำตอบที่ถูกต้อง และช่องที่ติ๊กจากตาราง ถ้าเป็นไฟล์ .doc ให้ Save As เป็น .docx ก่อน หรือใช้ Word ทั่วไปที่ขึ้นต้นแต่ละ stem ด้วย <code>Stem 1:</code> แล้วตามด้วย lead-in ข้อ 1. 2. 3. ที่ทำเฉลยด้วยตัวหนาหรือสี</p></div></li>
       <li><div><b>เลือก Scenario และรูปแบบไฟล์ แล้วอัปโหลด</b><p>อัปโหลดหลายไฟล์พร้อมกันได้ ตรวจว่าทุก stem มี lead-in ครบและเฉลยตรงกับตัวเลือก stem ที่มีปัญหาจะขึ้นป้ายสีแดง กด “ต้องแก้” เพื่อดูเฉพาะจุดนั้น</p></div></li>
       <li><div><b>ดาวน์โหลดชุด Scenario แล้วแตกไฟล์ .zip</b><p>จะได้ <code>00_รายการ_Stem.docx</code> ที่มีข้อความ stem ทุกข้อ กับโฟลเดอร์ <code>ไฟล์นำเข้า</code> ที่มีไฟล์ S001, S002 … ไฟล์ละหนึ่ง stem</p></div></li>
     </ol>
@@ -984,7 +984,7 @@ function buildCards(files){
       const ql=ld.q.slice(),qf=ql.findIndex(l=>!l.table&&segText(l.segs).trim());
       let segs=qf>=0?ql[qf].segs.filter(x=>!x.auto):[];const t=segText(segs),m=/^[\s ]*[0-9๐-๙]{1,2}[\s ]*[.)][\s ]*(?![0-9๐-๙])/.exec(t);
       if(m&&t.slice(m[0].length).trim())segs=sliceSegs(segs,m[0].length);
-      const q={id:++UID,num:li+1,segs:[],extras:ql.filter((_,k)=>k!==qf),choices:[],answers:[],expl:ld.why?[ld.why]:[],tf:null,indent:0,auto:null,math:ql.some(l=>l.math)||ld.opts.some(l=>l.math),keyAns:null,sel:null,tfSel:{},order:null,kw:null,itemKw:{},typeOv:null,essayType:null,stem:stem.id};
+      const q={id:++UID,num:li+1,segs:[],extras:ql.filter((_,k)=>k!==qf),choices:[],answers:[],expl:[],tf:null,indent:0,auto:null,math:ql.some(l=>l.math)||ld.opts.some(l=>l.math),keyAns:null,sel:null,tfSel:{},order:null,kw:null,itemKw:{},typeOv:null,essayType:null,stem:stem.id};
       setStem(q,segs);
       q.choices=cardChoices(ld.opts,q);
       const r=resolveCardAns(q,ld.ans);
@@ -1702,7 +1702,7 @@ function cardPrevHTML(){
   h+=R('ตัวเลือก (Options)',`<ol>${ld.o.map(o=>`<li>${esc(o)}</li>`).join('')}</ol>`,'$1 – $5');
   h+=R('คำตอบที่ถูกต้อง',esc(`${ld.a+1}. ${ld.o[ld.a]}`),'$Answer');
   h+=R('สาขาวิชา',SUBJ.flat().map(x=>ck(x===st.subj,x)).join(''),'$Taxonomy ระดับ 2');
-  h+=R('เหตุผลหรือเอกสารอ้างอิง',esc(ld.why),'$Additional');
+  h+=R('เหตุผลหรือเอกสารอ้างอิง',esc(ld.why),'ไม่ส่งออก','skip');
   h+=R('Professional task',PTASK.map((x,j)=>ck(j===ld.pt,x)).join(''),'$Taxonomy ระดับ 3');
   h+=R('Learning objectives',OBJN.map((x,j)=>ck(j===ld.obj,x)).join(''),'$Taxonomy ระดับ 4');
   h+='<tr class="more"><td colspan="3">คำถาม (Lead-in) ที่ 2 และ 3 ใช้แถวชุดเดียวกันซ้ำอีก 2 รอบ</td></tr>';
@@ -1723,7 +1723,7 @@ function cardPrevHTML(){
   return h;
 }
 function openCardPrev(){$('#cpBody').innerHTML=cardPrevHTML();const d=$('#cardPrev');if(d.showModal)d.showModal();else d.setAttribute('open','')}
-const SCN_HINT={card:'อัปโหลดบัตรข้อสอบ (Item card) ของคณะได้ทันที ไม่ต้องแก้ไฟล์ แอปอ่านโจทย์ คำถาม ตัวเลือก คำตอบที่ถูกต้อง และเหตุผลจากตาราง แล้วแยกเป็นไฟล์ #MCHOICE ไฟล์ละ stem พร้อมรายการ stem ไว้สร้าง scenario ใน getA',plain:TYPES.find(t=>t.k==='SCENARIO').hint};
+const SCN_HINT={card:'อัปโหลดบัตรข้อสอบ (Item card) ของคณะได้ทันที ไม่ต้องแก้ไฟล์ แอปอ่านโจทย์ คำถาม ตัวเลือก คำตอบที่ถูกต้อง และช่องที่ติ๊กจากตาราง แล้วแยกเป็นไฟล์ #MCHOICE ไฟล์ละ stem พร้อมรายการ stem ไว้สร้าง scenario ใน getA',plain:TYPES.find(t=>t.k==='SCENARIO').hint};
 function setFmt(f){
   S.opts.scnFmt=f;
   document.querySelectorAll('.fmto').forEach(b=>b.setAttribute('aria-checked',b.dataset.f===f));
